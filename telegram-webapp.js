@@ -1,7 +1,9 @@
 /* Telegram Mini App Bridge (non-module, safe no-op on Android APK & normal Chrome) */
 (function () {
   var tg = (window.Telegram && window.Telegram.WebApp) ? window.Telegram.WebApp : null;
-  var active = !!(tg && tg.initData && String(tg.initData).length > 0);
+  var hasTgPlatform = !!(tg && tg.platform && tg.platform !== "unknown");
+  var hasTgUser = !!(tg && tg.initDataUnsafe && tg.initDataUnsafe.user && tg.initDataUnsafe.user.id);
+  var active = !!(tg && ((tg.initData && String(tg.initData).length > 0) || hasTgUser || hasTgPlatform));
 
   // Telegram Mini App Visa card details (used ONLY inside Telegram Mini App, never in Play Market APK)
   window.WOW_TG_VISA = {
