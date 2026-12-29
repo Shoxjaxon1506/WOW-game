@@ -17,6 +17,9 @@
     interstitialBlockId: ""
   };
 
+  // Render.com backend URL for Telegram -> Firebase Auth (/api/tg-auth)
+  window.WOW_TG_AUTH_URL = "https://wow-admin-bot.onrender.com";
+
   function updateSafeInsets() {
     if (!active || !tg) return;
     try {
@@ -75,6 +78,38 @@
     getStartParam: function () {
       if (!active || !tg.initDataUnsafe) return "";
       return String(tg.initDataUnsafe.start_param || "").trim();
+    },
+
+    getInitData: function () {
+      if (!active || !tg || !tg.initData) return "";
+      return String(tg.initData);
+    },
+
+    authFirebase: function (onDone) {
+      var authUrl = String(window.WOW_TG_AUTH_URL || "").trim().replace(/\/+$/, "");
+      var initData = (active && tg && tg.initData) ? String(tg.initData) : "";
+      if (!active || !authUrl || !initData || !window.WoWFirebase || typeof window.WoWFirebase.signInWithCustomToken !== "function") {
+        if (typeof onDone === "function") onDone(false);
+        return;
+      }
+      fetch(authUrl + "/api/tg-auth", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ initData: initData })
+      })
+        .then(function (r) { return r.json(); })
+        .then(function (data) {
+          if (!data || !data.ok || !data.token) {
+            if (typeof onDone === "function") onDone(false);
+            return;
+          }
+          window.WoWFirebase.signInWithCustomToken(data.token).then(function (res) {
+            if (typeof onDone === "function") onDone(!!(res && res.ok), res && res.uid);
+          });
+        })
+        .catch(function () {
+          if (typeof onDone === "function") onDone(false);
+        });
     },
 
     cloudSet: function (key, value) {
