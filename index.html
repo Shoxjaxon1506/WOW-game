@@ -454,6 +454,14 @@
             </div>
             <span class="profile-menu-arrow">›</span>
           </button>
+          <button class="profile-menu-item glass-card" id="btn-open-link-account" type="button">
+            <span class="profile-menu-ico">🔗</span>
+            <div class="profile-menu-text">
+              <div class="profile-menu-title" id="link-menu-title">Play Market’ga ulash</div>
+              <div class="profile-menu-sub" id="link-menu-sub">Telegram ↔ Play Market progressini ko‘chirish</div>
+            </div>
+            <span class="profile-menu-arrow">›</span>
+          </button>
         </div>
         <div style="text-align:center;font-size:10.5px;color:rgba(15,33,55,0.45);margin-top:8px;">World of Words • v1.0.19</div>
       </section>
@@ -678,6 +686,27 @@
         </label>
         <img class="tg-pay-preview hidden" id="tg-pay-preview" alt="Chek">
         <button class="btn-pill btn-block" id="btn-tg-pay-submit" type="button">So‘rov yuborish</button>
+      </div>
+    </div>
+
+    <!-- Cross-Platform 6-Digit Account Link Modal (Telegram <-> Play Market) -->
+    <div class="modal-backdrop" id="modal-link-account">
+      <div class="modal-card auth-modal-card">
+        <button class="vip-close-x" id="btn-close-link-account" type="button" aria-label="Yopish">✕</button>
+        <div class="modal-emoji">🔗</div>
+        <h3 class="modal-title" id="link-modal-title">Akkaunt ulash</h3>
+        <p class="modal-text" id="link-modal-text">Telegram’dagi barcha olmos, bosqich va VIP ma’lumotlaringizni Play Market ilovasiga 1 soniyada ko‘chiring.</p>
+        <div id="link-tg-gen-box" class="hidden" style="width:100%;">
+          <div class="invite-code-row" style="justify-content:center;gap:10px;margin-bottom:10px;">
+            <strong id="link-code-display" style="font-size:24px;letter-spacing:4px;color:#1d4ed8;">------</strong>
+            <button class="copy-btn hidden" id="btn-copy-link-code" type="button">Nusxa</button>
+          </div>
+          <button class="btn-pill btn-block" id="btn-gen-link-code" type="button">Kod olish</button>
+        </div>
+        <div id="link-app-enter-box" class="hidden" style="width:100%;">
+          <input class="glass-input" id="link-code-input" type="text" inputmode="numeric" maxlength="6" placeholder="6 xonali kod" style="width:100%;text-align:center;font-size:18px;letter-spacing:3px;margin-bottom:10px;">
+          <button class="btn-pill btn-block" id="btn-apply-link-code" type="button">Progressni tiklash</button>
+        </div>
       </div>
     </div>
 
@@ -1097,10 +1126,10 @@
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
-  <script src="firebase-sync.js?v=20261230c"></script>
+  <script src="firebase-sync.js?v=20261230e"></script>
   <script src="admob-config.js"></script>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
-  <script src="telegram-webapp.js?v=20261230c"></script>
-  <script src="app.js?v=20261230d"></script>
+  <script src="telegram-webapp.js?v=20261230e"></script>
+  <script src="app.js?v=20261230e"></script>
 </body>
 </html>

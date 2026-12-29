@@ -2430,6 +2430,135 @@
 
   $("btn-copy-invite").addEventListener("click", copyInviteCode);
 
+  // Cross-platform 6-digit account link (Telegram Mini App <-> Play Market APK)
+  (function initLinkAccountUI() {
+    var isTg = function () {
+      return !!(window.WoWTelegram && typeof window.WoWTelegram.isMiniApp === "function" && window.WoWTelegram.isMiniApp());
+    };
+    var openBtn = $("btn-open-link-account");
+    if (!openBtn) return;
+    var updateLabels = function () {
+      var tgMode = isTg();
+      setText("link-menu-title", tgMode
+        ? (state.lang === "en" ? "Link to Play Market" : (state.lang === "ru" ? "Привязать к Play Market" : "Play Market’ga ulash"))
+        : (state.lang === "en" ? "Restore from Telegram" : (state.lang === "ru" ? "Перенести из Telegram" : "Telegram’dan tiklash")));
+      setText("link-menu-sub", tgMode
+        ? (state.lang === "en" ? "Get 6-digit transfer code" : (state.lang === "ru" ? "Получить 6-значный код переноса" : "6 xonali ko‘chirish kodini olish"))
+        : (state.lang === "en" ? "Enter 6-digit code from Telegram" : (state.lang === "ru" ? "Введите 6-значный код из Telegram" : "Telegram’dagi 6 xonali kodni kiriting")));
+      setText("link-modal-title", tgMode
+        ? (state.lang === "en" ? "Transfer to Play Market" : (state.lang === "ru" ? "Перенос в Play Market" : "Play Market’ga ko‘chirish"))
+        : (state.lang === "en" ? "Restore Telegram Progress" : (state.lang === "ru" ? "Восстановление из Telegram" : "Telegram progressni tiklash")));
+      setText("link-modal-text", tgMode
+        ? (state.lang === "en" ? "Generate a one-time 6-digit code and enter it in the Play Market app to transfer your diamonds, VIP, levels, and stars." : (state.lang === "ru" ? "Создайте одноразовый 6-значный код и введите его в приложении Play Market для переноса алмазов, VIP, уровней и звёзд." : "Bir martalik 6 xonali kod oling va Play Market ilovasiga kiriting — barcha olmos, VIP, bosqich va yulduzlaringiz ko‘chadi."))
+        : (state.lang === "en" ? "Enter the 6-digit code generated inside Telegram Mini App to restore your progress here." : (state.lang === "ru" ? "Введите 6-значный код из Telegram Mini App, чтобы перенести прогресс сюда." : "Telegram Mini App ichida olingan 6 xonali kodni kiriting — barcha progress shu yerga tiklanadi.")));
+      setText("btn-gen-link-code", state.lang === "en" ? "Generate 6-digit code" : (state.lang === "ru" ? "Получить 6-значный код" : "6 xonali kod olish"));
+      setText("btn-copy-link-code", t("copy"));
+      setText("btn-apply-link-code", state.lang === "en" ? "Restore Progress" : (state.lang === "ru" ? "Перенести прогресс" : "Progressni tiklash"));
+      if ($("link-code-input")) $("link-code-input").placeholder = state.lang === "en" ? "6-digit code" : (state.lang === "ru" ? "6-значный код" : "6 xonali kod");
+    };
+    openBtn.addEventListener("click", function () {
+      SoundFX.tap(3);
+      updateLabels();
+      var tgMode = isTg();
+      if ($("link-tg-gen-box")) $("link-tg-gen-box").classList.toggle("hidden", !tgMode);
+      if ($("link-app-enter-box")) $("link-app-enter-box").classList.toggle("hidden", tgMode);
+      if ($("link-code-display")) $("link-code-display").textContent = "------";
+      if ($("btn-copy-link-code")) $("btn-copy-link-code").classList.add("hidden");
+      if ($("link-code-input")) $("link-code-input").value = "";
+      if ($("modal-link-account")) $("modal-link-account").classList.add("open");
+    });
+    if ($("btn-close-link-account")) {
+      $("btn-close-link-account").addEventListener("click", function () {
+        if ($("modal-link-account")) $("modal-link-account").classList.remove("open");
+      });
+    }
+    if ($("modal-link-account")) {
+      $("modal-link-account").addEventListener("click", function (e) {
+        if (e.target === $("modal-link-account")) $("modal-link-account").classList.remove("open");
+      });
+    }
+    if ($("btn-gen-link-code")) {
+      $("btn-gen-link-code").addEventListener("click", function () {
+        var gb = $("btn-gen-link-code");
+        gb.disabled = true;
+        window.WoWFirebase.createLinkCode(state).then(function (res) {
+          gb.disabled = false;
+          if (res && res.ok && res.code) {
+            if ($("link-code-display")) $("link-code-display").textContent = res.code;
+            if ($("btn-copy-link-code")) $("btn-copy-link-code").classList.remove("hidden");
+            SoundFX.good();
+            showToast(state.lang === "en" ? "✓ Code created (valid 24h)" : (state.lang === "ru" ? "✓ Код создан (действует 24ч)" : "✓ Kod yaratildi (24 soat amal qiladi)"));
+          } else {
+            SoundFX.bad();
+            showToast(state.lang === "en" ? "Could not create code. Check internet" : (state.lang === "ru" ? "Не удалось создать код" : "Kod yaratib bo‘lmadi. Internetni tekshiring"));
+          }
+        });
+      });
+    }
+    if ($("btn-copy-link-code")) {
+      $("btn-copy-link-code").addEventListener("click", function () {
+        var c = ($("link-code-display") && $("link-code-display").textContent || "").trim();
+        if (!/^\d{6}$/.test(c)) return;
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(c).catch(function () {});
+        SoundFX.tap(4);
+        showToast("✓ " + c);
+      });
+    }
+    if ($("btn-apply-link-code")) {
+      $("btn-apply-link-code").addEventListener("click", function () {
+        var inp = $("link-code-input");
+        var code = String((inp && inp.value) || "").replace(/\D/g, "");
+        if (code.length !== 6) {
+          SoundFX.bad();
+          showToast(state.lang === "en" ? "Enter 6 digits" : (state.lang === "ru" ? "Введите 6 цифр" : "6 ta raqam kiriting"));
+          return;
+        }
+        var ab = $("btn-apply-link-code");
+        ab.disabled = true;
+        window.WoWFirebase.consumeLinkCode(code).then(function (res) {
+          ab.disabled = false;
+          if (!res || !res.ok || !res.data) {
+            SoundFX.bad();
+            var reason = (res && res.reason) || "";
+            if (reason === "used") showToast(state.lang === "en" ? "Code already used" : (state.lang === "ru" ? "Код уже использован" : "Bu kod allaqachon ishlatilgan"));
+            else if (reason === "expired") showToast(state.lang === "en" ? "Code expired" : (state.lang === "ru" ? "Срок кода истёк" : "Kod muddati tugagan"));
+            else showToast(state.lang === "en" ? "Invalid code" : (state.lang === "ru" ? "Неверный код" : "Noto‘g‘ri kod"));
+            return;
+          }
+          var d = res.data;
+          state.coins = Math.max(Number(state.coins) || 0, Number(d.coins) || 0);
+          state.diamonds = Math.max(Number(state.diamonds) || 0, Number(d.diamonds) || 0);
+          state.stars = Math.max(Number(state.stars) || 0, Number(d.stars) || 0);
+          state.totalWordsFound = Math.max(Number(state.totalWordsFound) || 0, Number(d.totalWordsFound) || 0);
+          var lp = getLangProg();
+          if ((Number(d.currentLevelIdx) || 0) > (lp.currentLevelIdx || 0)) lp.currentLevelIdx = Number(d.currentLevelIdx);
+          if ((Number(d.completedCount) || 0) > (lp.completedLevels || 0)) lp.completedLevels = Number(d.completedCount);
+          if ((Number(d.vipUntil) || 0) > (state.vipUntil || 0)) state.vipUntil = Number(d.vipUntil);
+          if ((Number(d.vipPlusUntil) || 0) > (state.vipPlusUntil || 0)) state.vipPlusUntil = Number(d.vipPlusUntil);
+          if ((Number(d.vipProUntil) || 0) > (state.vipProUntil || 0)) state.vipProUntil = Number(d.vipProUntil);
+          if (d.myReferralBonusClaimed === true) state.myReferralBonusClaimed = true;
+          if (Array.isArray(d.claimedReferralUids)) {
+            if (!Array.isArray(state.claimedReferralUids)) state.claimedReferralUids = [];
+            d.claimedReferralUids.forEach(function (u) {
+              if (u && state.claimedReferralUids.indexOf(u) === -1) state.claimedReferralUids.push(String(u));
+            });
+          }
+          if (d.referredByCode && !state.referredByCode) state.referredByCode = String(d.referredByCode);
+          saveState();
+          if (window.WoWFirebase && typeof window.WoWFirebase.flushSyncNow === "function") window.WoWFirebase.flushSyncNow(state);
+          updateHeader();
+          updateVipUI();
+          loadLevel(lp.currentLevelIdx || 0, false);
+          if ($("modal-link-account")) $("modal-link-account").classList.remove("open");
+          SoundFX.win();
+          launchConfetti();
+          showToast(state.lang === "en" ? "✓ Telegram progress restored!" : (state.lang === "ru" ? "✓ Прогресс из Telegram перенесён!" : "✓ Telegram progress muvaffaqiyatli tiklandi!"));
+        });
+      });
+    }
+    updateLabels();
+  })();
+
   $("btn-redeem-invite").addEventListener("click", function () {
     if (state.referredByCode) {
       SoundFX.bad();
@@ -2456,6 +2585,12 @@
   });
 
   $("btn-share-invite").addEventListener("click", function () {
+    // Inside Telegram Mini App: open native Telegram chat picker with ?startapp=WOW-XXXXXX
+    if (window.WoWTelegram && typeof window.WoWTelegram.isMiniApp === "function" && window.WoWTelegram.isMiniApp()) {
+      if (window.WoWTelegram.shareReferral(state.referralCode || "WOW-000000", "Worlld_of_Words_bot")) {
+        return;
+      }
+    }
     var text = t("inviteShareText", { code: state.referralCode || "WOW-0000" });
     if (navigator.share) {
       navigator.share({ title: "World of Words", text: text }).catch(function () {});

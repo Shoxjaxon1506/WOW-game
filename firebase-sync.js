@@ -409,6 +409,63 @@
         .catch(function () { return null; });
     },
 
+    createLinkCode: function (state) {
+      if (!ready || !db || !state) return Promise.resolve({ ok: false, reason: "offline" });
+      var code = String(Math.floor(100000 + Math.random() * 900000));
+      var activeLang = state.lang || "uz";
+      var lp = (state.progressByLang && state.progressByLang[activeLang]) || {};
+      var snapData = {
+        code: code,
+        used: false,
+        tgUid: (state.account && state.account.uid) || "",
+        playerName: String(state.playerName || "Player").slice(0, 40),
+        coins: Number(state.coins) || 0,
+        diamonds: Number(state.diamonds) || 0,
+        stars: Number(state.stars) || 0,
+        dailyStars: Number(state.dailyStars) || 0,
+        dailyStarsDate: String(state.dailyStarsDate || ""),
+        totalWordsFound: Number(state.totalWordsFound) || 0,
+        currentLevelIdx: Number(lp.currentLevelIdx) || 0,
+        completedCount: Number(lp.completedLevels) || 0,
+        referralCode: String(state.referralCode || ""),
+        referredByCode: String(state.referredByCode || ""),
+        referralStartGames: (typeof state.referralStartGames === "number") ? state.referralStartGames : -1,
+        myReferralBonusClaimed: !!state.myReferralBonusClaimed,
+        claimedReferralUids: Array.isArray(state.claimedReferralUids) ? state.claimedReferralUids.slice(-200) : [],
+        vipUntil: Number(state.vipUntil) || 0,
+        vipPlusUntil: Number(state.vipPlusUntil) || 0,
+        vipProUntil: Number(state.vipProUntil) || 0,
+        dailyStreak: Number(state.dailyStreak) || 0,
+        lastDailyDate: String(state.lastDailyDate || ""),
+        floatingGiftNextAt: Number(state.floatingGiftNextAt) || 0,
+        expiresAt: Date.now() + 24 * 60 * 60 * 1000,
+        createdAt: serverTime()
+      };
+      return db.collection("linkCodes").doc(code).set(snapData)
+        .then(function () { return { ok: true, code: code }; })
+        .catch(function (err) { return { ok: false, reason: (err && err.code) || "error" }; });
+    },
+
+    consumeLinkCode: function (code) {
+      if (!ready || !db) return Promise.resolve({ ok: false, reason: "offline" });
+      var clean = String(code || "").replace(/\D/g, "");
+      if (clean.length !== 6) return Promise.resolve({ ok: false, reason: "format" });
+      var myUid = getUid() || "google_user";
+      var ref = db.collection("linkCodes").doc(clean);
+      return db.runTransaction(function (tx) {
+        return tx.get(ref).then(function (snap) {
+          if (!snap || !snap.exists) return { ok: false, reason: "not_found" };
+          var d = snap.data() || {};
+          if (d.used) return { ok: false, reason: "used" };
+          if (d.expiresAt && Number(d.expiresAt) < Date.now()) return { ok: false, reason: "expired" };
+          tx.update(ref, { used: true, usedByUid: myUid, usedAt: serverTime() });
+          return { ok: true, data: d };
+        });
+      }).catch(function (err) {
+        return { ok: false, reason: (err && err.code) || "error" };
+      });
+    },
+
     fetchMyWithdrawals: function () {
       if (!ready || !db) return Promise.resolve([]);
       var uid = getUid();
