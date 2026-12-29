@@ -4226,9 +4226,18 @@
   }
 
   function getVipPendingMsg() {
-    if (state.lang === "en") return "⏳ Your request is under review and will be approved by the admin shortly.";
-    if (state.lang === "ru") return "⏳ Ваша заявка на проверке и скоро будет подтверждена администратором.";
-    return "⏳ Sizning so‘rovingiz tekshirilmoqda va admin tomonidan tez orada tasdiqlanadi.";
+    if (state.lang === "en") return "Your request is under review and will be approved by the admin shortly.";
+    if (state.lang === "ru") return "Ваша заявка на проверке и скоро будет подтверждена администратором.";
+    return "Sizning so‘rovingiz tekshirilmoqda va admin tomonidan tez orada tasdiqlanadi.";
+  }
+
+  function openVipPendingModal(customTitle, customText) {
+    setText("tg-vip-pending-title", customTitle || (state.lang === "en" ? "Request Under Review" : (state.lang === "ru" ? "Заявка на проверке" : "So‘rov tekshirilmoqda")));
+    setText("tg-vip-pending-text", customText || getVipPendingMsg());
+    setText("btn-close-tg-vip-pending", state.lang === "en" ? "Got it" : (state.lang === "ru" ? "Понятно" : "Tushunarli"));
+    if ($("modal-vip")) $("modal-vip").classList.remove("open");
+    if ($("modal-tg-vip-pay")) $("modal-tg-vip-pay").classList.remove("open");
+    if ($("modal-tg-vip-pending")) $("modal-tg-vip-pending").classList.add("open");
   }
 
   function applyApprovedVipLocally(info) {
@@ -4252,31 +4261,54 @@
       if (isVipActive()) {
         var maxUntil = Math.max(state.vipUntil || 0, state.vipPlusUntil || 0, state.vipProUntil || 0);
         SoundFX.good();
-        showToast(t("vipActiveStatus", { time: formatRemainingDHMS(maxUntil - Date.now()) }));
+        openVipPendingModal(
+          state.lang === "en" ? "VIP Active" : (state.lang === "ru" ? "VIP активен" : "VIP obunangiz faol"),
+          t("vipActiveStatus", { time: formatRemainingDHMS(maxUntil - Date.now()) })
+        );
         return;
       }
-      if (state.pendingVipReqId && window.WoWFirebase && typeof window.WoWFirebase.getVipRequestStatus === "function") {
-        window.WoWFirebase.getVipRequestStatus(state.pendingVipReqId).then(function (info) {
-          if (!info || info.status === "pending") {
-            SoundFX.tap(2);
-            showToast(getVipPendingMsg());
-            return;
+      var checkReqId = state.pendingVipReqId || "";
+      var runCheck = function (reqId) {
+        if (reqId && window.WoWFirebase && typeof window.WoWFirebase.getVipRequestStatus === "function") {
+          window.WoWFirebase.getVipRequestStatus(reqId).then(function (info) {
+            if (!info || info.status === "pending") {
+              SoundFX.tap(2);
+              openVipPendingModal();
+              return;
+            }
+            state.pendingVipReqId = "";
+            if (window.WoWTelegram && typeof window.WoWTelegram.cloudSet === "function") {
+              window.WoWTelegram.cloudSet("wow_pending_vip", "");
+            }
+            if (info.status === "approved") {
+              applyApprovedVipLocally(info);
+              SoundFX.win();
+              launchConfetti();
+              openVipPendingModal(
+                state.lang === "en" ? "VIP Approved!" : (state.lang === "ru" ? "VIP подтверждён!" : "VIP tasdiqlandi!"),
+                "🎉 " + (info.planLabel || "VIP") + " • +" + (Number(info.diamonds) || 0) + " 💎"
+              );
+              return;
+            }
+            // rejected: allow submitting a new request
+            saveState();
+            openTgVipPayModal(planKey);
+          });
+          return;
+        }
+        openTgVipPayModal(planKey);
+      };
+      if (!checkReqId && window.WoWTelegram && typeof window.WoWTelegram.cloudGet === "function") {
+        window.WoWTelegram.cloudGet("wow_pending_vip", function (savedId) {
+          if (savedId) {
+            state.pendingVipReqId = String(savedId);
+            saveState();
           }
-          state.pendingVipReqId = "";
-          if (info.status === "approved") {
-            applyApprovedVipLocally(info);
-            SoundFX.win();
-            launchConfetti();
-            showToast("🎉 " + (info.planLabel || "VIP") + " faollashtirildi! +" + (Number(info.diamonds) || 0) + " 💎");
-            return;
-          }
-          // rejected: allow user to submit a new request
-          saveState();
-          openTgVipPayModal(planKey);
+          runCheck(state.pendingVipReqId || "");
         });
         return;
       }
-      openTgVipPayModal(planKey);
+      runCheck(checkReqId);
       return;
     }
     SoundFX.bad();
@@ -4332,6 +4364,16 @@
       reader.readAsDataURL(f);
     });
   }
+  if ($("btn-close-tg-vip-pending")) {
+    $("btn-close-tg-vip-pending").addEventListener("click", function () {
+      if ($("modal-tg-vip-pending")) $("modal-tg-vip-pending").classList.remove("open");
+    });
+  }
+  if ($("modal-tg-vip-pending")) {
+    $("modal-tg-vip-pending").addEventListener("click", function (e) {
+      if (e.target === $("modal-tg-vip-pending")) $("modal-tg-vip-pending").classList.remove("open");
+    });
+  }
   if ($("btn-tg-pay-submit")) {
     $("btn-tg-pay-submit").addEventListener("click", function () {
       var nameVal = ($("tg-pay-name-input") && $("tg-pay-name-input").value.trim()) || "";
@@ -4363,11 +4405,13 @@
           if (res.id) {
             state.pendingVipReqId = String(res.id);
             saveState();
+            if (window.WoWTelegram && typeof window.WoWTelegram.cloudSet === "function") {
+              window.WoWTelegram.cloudSet("wow_pending_vip", String(res.id));
+            }
           }
           SoundFX.win();
           launchConfetti();
-          if ($("modal-tg-vip-pay")) $("modal-tg-vip-pay").classList.remove("open");
-          showToast(getVipPendingMsg());
+          openVipPendingModal();
         } else {
           SoundFX.bad();
           showToast(state.lang === "en" ? "Could not send. Check internet" : (state.lang === "ru" ? "Ошибка отправки. Проверьте интернет" : "Yuborib bo‘lmadi. Internetni tekshiring"));
