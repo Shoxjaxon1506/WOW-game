@@ -4268,6 +4268,9 @@
         return;
       }
       var checkReqId = state.pendingVipReqId || "";
+      if (!checkReqId) {
+        try { checkReqId = localStorage.getItem("wow_pending_vip_id") || ""; } catch (e) {}
+      }
       var runCheck = function (reqId) {
         if (reqId && window.WoWFirebase && typeof window.WoWFirebase.getVipRequestStatus === "function") {
           window.WoWFirebase.getVipRequestStatus(reqId).then(function (info) {
@@ -4277,6 +4280,7 @@
               return;
             }
             state.pendingVipReqId = "";
+            try { localStorage.removeItem("wow_pending_vip_id"); } catch (e) {}
             if (window.WoWTelegram && typeof window.WoWTelegram.cloudSet === "function") {
               window.WoWTelegram.cloudSet("wow_pending_vip", "");
             }
@@ -4404,6 +4408,7 @@
         if (res && res.ok) {
           if (res.id) {
             state.pendingVipReqId = String(res.id);
+            try { localStorage.setItem("wow_pending_vip_id", String(res.id)); } catch (e) {}
             saveState();
             if (window.WoWTelegram && typeof window.WoWTelegram.cloudSet === "function") {
               window.WoWTelegram.cloudSet("wow_pending_vip", String(res.id));
