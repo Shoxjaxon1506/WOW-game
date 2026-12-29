@@ -390,6 +390,25 @@
       });
     },
 
+    getVipRequestStatus: function (reqId) {
+      if (!ready || !db || !reqId) return Promise.resolve(null);
+      return db.collection("vipRequests").doc(String(reqId)).get({ source: "server" })
+        .catch(function () { return db.collection("vipRequests").doc(String(reqId)).get(); })
+        .then(function (snap) {
+          if (!snap || !snap.exists) return null;
+          var d = snap.data() || {};
+          return {
+            id: snap.id,
+            status: d.status || "pending",
+            plan: d.plan || "vip1",
+            planLabel: d.planLabel || "VIP1",
+            days: Number(d.days) || 7,
+            diamonds: Number(d.diamonds) || 0
+          };
+        })
+        .catch(function () { return null; });
+    },
+
     fetchMyWithdrawals: function () {
       if (!ready || !db) return Promise.resolve([]);
       var uid = getUid();
