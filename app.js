@@ -789,6 +789,10 @@
   var adInterval = null;
   function showSimulatedAd(rewardLabel, onComplete, adKind) {
     var kind = adKind || "rewarded";
+    // Telegram Mini App: use Adsgram when configured (ZERO effect on Android APK / AdMob)
+    if (window.WoWTelegram && typeof window.WoWTelegram.isMiniApp === "function" && window.WoWTelegram.isMiniApp()) {
+      if (typeof window.WoWTelegram.showAd === "function" && window.WoWTelegram.showAd(kind, onComplete)) return;
+    }
     if (window.WoWAdMob && typeof window.WoWAdMob.showAd === "function" && window.WoWAdMob.isNativeReady()) {
       if (window.WoWAdMob.showAd(kind, onComplete)) return;
     }

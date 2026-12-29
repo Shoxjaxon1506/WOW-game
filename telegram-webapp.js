@@ -11,6 +11,12 @@
     holder: "SHOHJAHON MUSAXONOV"
   };
 
+  // Telegram Mini App Adsgram Block IDs (get free from https://partner.adsgram.ai)
+  window.WOW_ADSGRAM = {
+    rewardedBlockId: "68946",
+    interstitialBlockId: ""
+  };
+
   function updateSafeInsets() {
     if (!active || !tg) return;
     try {
@@ -110,6 +116,28 @@
       var shareUrl = "https://t.me/share/url?url=" + encodeURIComponent(link) + "&text=" + encodeURIComponent(text);
       try {
         tg.openTelegramLink(shareUrl);
+        return true;
+      } catch (e) {
+        return false;
+      }
+    },
+
+    showAd: function (kind, onComplete) {
+      if (!active || !window.Adsgram || typeof window.Adsgram.init !== "function") return false;
+      var cfg = window.WOW_ADSGRAM || {};
+      var blockId = (kind === "interstitial" && cfg.interstitialBlockId) ? cfg.interstitialBlockId : cfg.rewardedBlockId;
+      if (!blockId) return false;
+      try {
+        var controller = window.Adsgram.init({ blockId: String(blockId) });
+        controller.show()
+          .then(function (result) {
+            if (!result || result.done !== false) {
+              if (typeof onComplete === "function") onComplete();
+            }
+          })
+          .catch(function () {
+            // Ad skipped or unavailable; do not grant reward for skipped rewarded ad
+          });
         return true;
       } catch (e) {
         return false;
