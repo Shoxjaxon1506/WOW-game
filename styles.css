@@ -4862,13 +4862,11 @@ html.tg-mini-app .splash-screen {
 html.tg-mini-app .main-content {
   padding-top: 4px;
 }
-html.tg-mini-app .tg-splash-ref {
-  width: 100%;
-  max-width: 280px;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  margin-bottom: 10px;
+html.tg-mini-app .tg-splash-ref,
+html.tg-mini-app #invite-redeem-box,
+html.tg-mini-app #btn-settings-auth,
+html.tg-mini-app #btn-delete-account {
+  display: none !important;
 }
 html.tg-mini-app .tg-splash-ref .auth-ref-status {
   text-align: center;
