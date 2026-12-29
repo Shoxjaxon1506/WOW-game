@@ -1,0 +1,1058 @@
+<!DOCTYPE html>
+<html lang="uz" data-letter-style="crystal" data-season="winter" class="app-booting">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#4f8cff">
+  <title>World of Words — So‘zlar Olami</title>
+  <style>
+    html.app-booting body { background: #9ed0ff; margin: 0; }
+    html.app-booting .top-bar,
+    html.app-booting .main-content,
+    html.app-booting .bottom-nav,
+    html.app-booting .tab-bar,
+    html.app-booting .scene-bg,
+    html.app-booting .liquid-bg,
+    html.app-booting #floating-gift-btn,
+    html.app-booting #floating-vip-btn,
+    html.app-booting #floating-tourn-btn,
+    html.app-booting #floating-lb-btn {
+      visibility: hidden !important;
+      opacity: 0 !important;
+      pointer-events: none !important;
+    }
+  </style>
+  <link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icon-512.png">
+  <link rel="manifest" href="manifest.json">
+  <link rel="stylesheet" href="styles.css">
+  <script>
+    (function(){
+      var m = new Date(Date.now() + 5*3600*1000).getUTCMonth();
+      var s = (m === 11 || m === 0 || m === 1) ? "winter" : (m >= 2 && m <= 4) ? "spring" : (m >= 5 && m <= 7) ? "summer" : "autumn";
+      document.documentElement.setAttribute("data-season", s);
+    })();
+  </script>
+</head>
+<body>
+  <div class="app-shell" id="app-shell">
+    <!-- Scenic Per-Level Background (Cross-fade) -->
+    <div class="scene-bg" aria-hidden="true">
+      <div class="scene-layer active" id="scene-layer-a"></div>
+      <div class="scene-layer" id="scene-layer-b"></div>
+      <div class="scene-scrim"></div>
+    </div>
+
+    <!-- Animated Liquid Glass Background -->
+    <div class="liquid-bg" aria-hidden="true">
+      <div class="orb orb-1"></div>
+      <div class="orb orb-2"></div>
+      <div class="orb orb-3"></div>
+    </div>
+
+    <!-- Top Status Bar -->
+    <header class="top-bar">
+      <div class="level-pill glass-pill" id="level-pill">
+        <span class="chapter-dot"></span>
+        <span id="top-level-text">1-bosqich • 1/24</span>
+      </div>
+      <div class="top-actions">
+        <button class="coin-pill glass-pill" id="top-coin-btn" type="button" title="Pul olish">
+          <span>💵</span>
+          <span id="coin-count">50</span>
+          <span class="coin-plus">+</span>
+        </button>
+        <button class="diamond-pill glass-pill" id="top-diamond-pill" type="button" title="Olmos hamyoni">
+          <span>💎</span>
+          <span id="diamond-count">0</span>
+        </button>
+        <button class="icon-btn glass-pill" id="sound-toggle-btn" type="button" aria-label="Ovoz">
+          🔊
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Content Views -->
+    <main class="main-content" id="main-content">
+      <!-- 1. GAME VIEW -->
+      <section class="view active" id="view-game" aria-label="O‘yin">
+        <div class="hint-banner glass-card">
+          <div class="hint-icon" id="chapter-emoji">🏙️</div>
+          <div class="hint-meta">
+            <div class="hint-chapter" id="chapter-label">Toshkent • 1/24</div>
+            <div class="hint-text" id="level-hint">Shirin va foydali bog‘ mevasi</div>
+          </div>
+          <div class="combo-pill hidden" id="combo-pill">🔥 ×2</div>
+          <div class="bonus-counter" id="bonus-counter">⭐ 0</div>
+        </div>
+
+        <button class="quests-top-banner" id="btn-open-quests" type="button">
+          <span class="quests-top-ico">🎯</span>
+          <span class="quests-top-title" id="quests-menu-title">Kunlik vazifalar</span>
+          <span class="quests-top-prog" id="quests-top-prog">0/3</span>
+          <span class="quest-badge hidden" id="quests-ready-badge">!</span>
+          <span class="quests-top-arrow">›</span>
+        </button>
+
+        <div class="word-board glass-card" id="word-board"></div>
+
+        <div class="target-mode-banner hidden" id="target-mode-banner">
+          <span id="target-prompt-text">🎯 Ochmoqchi bo‘lgan katakchani bosing</span>
+          <button class="target-cancel-btn" id="btn-cancel-target" type="button">Bekor</button>
+        </div>
+
+        <div class="input-preview-wrap">
+          <div class="input-preview empty" id="input-preview">Harflarni bosing</div>
+        </div>
+
+        <div class="wheel-stage">
+          <button class="floating-gift-btn hidden" id="floating-gift-btn" type="button" aria-label="Sovg‘a qutisi">
+            <span class="floating-gift-icon" id="floating-gift-icon">🎁</span>
+            <span class="floating-gift-timer hidden" id="floating-gift-timer">06:00:00</span>
+          </button>
+          <button class="floating-lb-btn" id="floating-lb-btn" type="button" aria-label="Kunlik Top-10">
+            <span class="floating-lb-ico">🥇</span>
+            <span class="floating-lb-label">Top-10</span>
+          </button>
+          <button class="floating-vip-btn hidden" id="floating-vip-btn" type="button" aria-label="VIP obuna">
+            <span class="floating-vip-crown">👑</span>
+            <span class="floating-vip-label">VIP</span>
+            <span class="floating-vip-badge hidden" id="floating-vip-badge">✓</span>
+          </button>
+          <button class="floating-tourn-btn hidden" id="floating-tourn-btn" type="button" aria-label="Turnir">
+            <span class="floating-tourn-ico">🏆</span>
+            <span class="floating-tourn-label">Turnir</span>
+            <span class="floating-tourn-badge hidden" id="floating-tourn-badge">0</span>
+          </button>
+          <div class="letter-wheel" id="letter-wheel">
+            <svg class="wheel-svg" id="wheel-svg" viewBox="0 0 244 244"></svg>
+            <button class="wheel-center-dot" id="wheel-shuffle-center" type="button" title="Aralashtirish">🔀</button>
+          </div>
+        </div>
+
+        <div class="booster-row" id="booster-row">
+          <button class="booster-btn" id="btn-booster-letter" data-booster="letter" type="button">
+            <span class="booster-badge" id="badge-booster-letter">x2</span>
+            <span class="btn-ico">💡</span>
+            <span id="label-booster-letter">Harf</span>
+            <span class="btn-sub" id="cost-booster-letter">Bepul</span>
+          </button>
+          <button class="booster-btn" id="btn-booster-target" data-booster="target" type="button">
+            <span class="booster-badge" id="badge-booster-target">x1</span>
+            <span class="btn-ico">🎯</span>
+            <span id="label-booster-target">Tanlash</span>
+            <span class="btn-sub" id="cost-booster-target">Bepul</span>
+          </button>
+          <button class="booster-btn" id="btn-booster-multi" data-booster="multi" type="button">
+            <span class="booster-badge" id="badge-booster-multi">x1</span>
+            <span class="btn-ico">⚡</span>
+            <span id="label-booster-multi">3 harf</span>
+            <span class="btn-sub" id="cost-booster-multi">Bepul</span>
+          </button>
+          <button class="booster-btn" id="btn-booster-word" data-booster="word" type="button">
+            <span class="booster-badge hidden" id="badge-booster-word">0</span>
+            <span class="btn-ico">🪄</span>
+            <span id="label-booster-word">So‘z</span>
+            <span class="btn-sub" id="cost-booster-word">90 💵</span>
+          </button>
+        </div>
+
+        <div class="game-controls-bar">
+          <button class="btn-pill secondary control-mini" id="btn-clear" type="button" title="Tozalash">⌫ Toza</button>
+          <button class="btn-pill control-main" id="btn-submit-word" type="button">Tekshirish</button>
+          <button class="btn-pill gold control-mini" id="btn-ad-coins" type="button" title="Reklama ko‘rib +25 dollar"><span class="ad-tag">AD</span> +25 (5/5)</button>
+        </div>
+      </section>
+
+      <!-- 2. WHEEL & DAILY REWARDS VIEW -->
+      <section class="view" id="view-wheel" aria-label="Baraban">
+        <div class="section-head">
+          <h1 class="section-title" id="wheel-title">Omad barabani</h1>
+          <p class="section-sub" id="wheel-sub">Har kuni bepul aylantiring va pullar yutib oling</p>
+        </div>
+
+        <div class="wheel-card glass-card">
+          <div class="wheel-3d-stage">
+            <div class="wheel-3d-frame">
+              <div class="wheel-rim-lights" id="wheel-rim-lights" aria-hidden="true"></div>
+              <div class="wheel-pointer"></div>
+              <canvas id="spin-canvas" width="512" height="512"></canvas>
+              <div class="wheel-hub">✨</div>
+            </div>
+            <div class="wheel-3d-stand" aria-hidden="true"></div>
+          </div>
+          <div class="wheel-actions">
+            <button class="btn-pill" id="btn-spin-free" type="button">Bepul aylantirish</button>
+            <button class="btn-pill gold" id="btn-spin-ad" type="button">🎬 Yana (+1)</button>
+          </div>
+        </div>
+
+        <div class="daily-card glass-card">
+          <div class="daily-head">
+            <span class="daily-title" id="daily-title">7 kunlik bonus</span>
+            <span class="daily-streak" id="daily-streak-badge">1-kun</span>
+          </div>
+          <div class="daily-grid" id="daily-grid"></div>
+          <button class="btn-pill btn-block" id="btn-claim-daily" type="button">Bugungi bonusni olish</button>
+        </div>
+      </section>
+
+      <!-- 3. 3D WORLD & REGIONS MAP VIEW -->
+      <section class="view" id="view-map" aria-label="Xarita">
+        <div class="map-head-row">
+          <div class="section-head" style="padding:0;">
+            <h1 class="section-title" id="map-title">Dunyo xaritasi</h1>
+            <p class="section-sub" id="map-sub">Davlatlar bo‘ylab tepaga sayohat qiling</p>
+          </div>
+          <button class="map-back-btn glass-pill hidden" id="btn-map-back" type="button">← Xarita</button>
+        </div>
+
+        <div class="map-panel" id="map-countries-panel">
+          <div class="map-path-wrap" id="map-countries-list"></div>
+        </div>
+
+        <div class="map-panel hidden" id="map-regions-panel">
+          <div class="map-country-banner glass-card" id="map-country-banner">
+            <span class="map-banner-flag" id="map-banner-flag"></span>
+            <div class="map-banner-meta">
+              <div class="map-banner-name" id="map-banner-name">O‘zbekiston</div>
+              <div class="map-banner-sub" id="map-banner-sub">12 viloyat • 288 o‘yin</div>
+            </div>
+          </div>
+          <div class="region-path-wrap" id="map-regions-list"></div>
+        </div>
+      </section>
+
+      <!-- 3b. DUEL (Hidden legacy kept dormant to prevent listener errors) -->
+      <section class="view" id="view-duel" aria-label="Musobaqa">
+        <div class="section-head">
+          <h1 class="section-title" id="duel-title">Do‘stlar bilan musobaqa</h1>
+          <p class="section-sub" id="duel-sub">60 soniyada kim ko‘proq so‘z topadi?</p>
+        </div>
+
+        <div class="duel-card glass-card" id="duel-lobby">
+          <div class="info-note">
+            <span>ℹ️</span>
+            <span id="duel-note">Onlayn Firebase ulanishi 2-bosqichda qo‘shiladi. Hozir 60s tezkor musobaqani sinab ko‘rishingiz mumkin.</span>
+          </div>
+
+          <button class="btn-pill secondary btn-block" id="btn-create-room" type="button">🏠 Xona yaratish</button>
+          <div class="room-box hidden" id="created-room-box">
+            <div>
+              <div id="room-code-label" style="font-size:11px;font-weight:700;color:var(--text-muted);">Xona kodi</div>
+              <div class="room-code" id="created-room-code">SZ-4821</div>
+            </div>
+            <button class="copy-btn" id="btn-copy-room" type="button">Nusxa</button>
+          </div>
+
+          <div class="join-row">
+            <input class="glass-input" id="join-room-input" type="text" maxlength="7" placeholder="Kod kiriting (masalan SZ-1234)">
+            <button class="btn-pill secondary" id="btn-join-room" type="button" style="padding:10px 16px;">Kirish</button>
+          </div>
+
+          <button class="btn-pill btn-block" id="btn-start-duel" type="button">⚔️ Tezkor 60s musobaqa</button>
+        </div>
+
+        <div class="duel-card glass-card hidden" id="duel-arena">
+          <div class="duel-timer-row">
+            <div style="font-size:13px;font-weight:800;" id="duel-room-label">Tezkor bahs</div>
+            <div class="timer-badge" id="duel-timer">60s</div>
+          </div>
+
+          <div class="duel-scoreboard">
+            <div class="racer-row">
+              <div class="racer-meta">
+                <span id="duel-player-name">Siz</span>
+                <span id="duel-player-score">0 ball</span>
+              </div>
+              <div class="progress-track">
+                <div class="progress-fill" id="duel-player-bar"></div>
+              </div>
+            </div>
+            <div class="racer-row">
+              <div class="racer-meta">
+                <span id="duel-rival-name">Raqib</span>
+                <span id="duel-rival-score">0 ball</span>
+              </div>
+              <div class="progress-track">
+                <div class="progress-fill rival" id="duel-rival-bar"></div>
+              </div>
+            </div>
+          </div>
+
+          <div style="text-align:center;font-size:12.5px;font-weight:600;color:var(--text-muted);" id="duel-hint">
+            Yordam matni
+          </div>
+
+          <div class="duel-word-slots" id="duel-word-slots"></div>
+          <div class="duel-letters" id="duel-letters"></div>
+
+          <div style="display:flex;gap:8px;">
+            <button class="btn-pill secondary" id="btn-duel-clear" type="button" style="flex:1;padding:10px;">Tozalash</button>
+            <button class="btn-pill secondary" id="btn-duel-exit" type="button" style="flex:1;padding:10px;">Chiqish</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. WITHDRAW / WALLET VIEW -->
+      <section class="view" id="view-withdraw" aria-label="Yechib olish">
+        <div class="profile-head-row">
+          <div class="section-head" style="padding:0;">
+            <h1 class="section-title" id="withdraw-title">Olmos hamyoni</h1>
+            <p class="section-sub" id="withdraw-rate">5 000 💎 = $0.75</p>
+          </div>
+          <button class="withdraw-info-btn glass-pill" id="btn-withdraw-info" type="button" aria-label="Olmos qanday yig‘iladi?">!</button>
+        </div>
+
+        <div class="withdraw-view-card glass-card">
+          <div class="starter-bonus-banner hidden" id="starter-bonus-banner">🔥 Boshlang‘ich bonus • 3 kun (×3 olmos)</div>
+          <div class="withdraw-balance-box">
+            <div class="withdraw-balance-main" id="withdraw-balance-diamonds">💎 0</div>
+            <div class="withdraw-balance-usd" id="withdraw-balance-usd">≈ $0.00</div>
+          </div>
+
+          <div class="withdraw-progress-wrap">
+            <div class="rank-progress-text">
+              <span id="withdraw-progress-label">Minimum: 5 000 💎 ($0.75)</span>
+              <span id="withdraw-progress-pct">0%</span>
+            </div>
+            <div class="progress-track">
+              <div class="progress-fill withdraw-fill" id="withdraw-progress-bar"></div>
+            </div>
+          </div>
+
+          <div class="withdraw-method-row" id="withdraw-method-row">
+            <button class="withdraw-method-btn active" data-method="humo" id="btn-method-humo" type="button">💳 HUMO</button>
+            <button class="withdraw-method-btn" data-method="uzcard" id="btn-method-uzcard" type="button">💳 UzCard</button>
+            <button class="withdraw-method-btn" data-method="visa" id="btn-method-visa" type="button">💳 Visa</button>
+            <button class="withdraw-method-btn" data-method="usdt_ton" id="btn-method-usdt" type="button">₮ USDT (TON)</button>
+          </div>
+          <div class="name-edit-row" style="width:100%;">
+            <input class="glass-input" id="withdraw-amt-input" type="number" min="5000" step="100" inputmode="numeric" placeholder="Olmos miqdori (min 5 000)" style="flex:1;">
+            <button class="copy-btn" id="btn-withdraw-max" type="button">Maks</button>
+          </div>
+          <div class="withdraw-fee-box" id="withdraw-fee-box">
+            <div class="withdraw-fee-row">
+              <span id="withdraw-gross-label">Summa</span>
+              <span id="withdraw-gross-val">$0.00</span>
+            </div>
+            <div class="withdraw-fee-row fee">
+              <span id="withdraw-fee-label">Komissiya (3%)</span>
+              <span id="withdraw-fee-val">-$0.00</span>
+            </div>
+            <div class="withdraw-fee-row net">
+              <span id="withdraw-net-label">Qo‘lingizga tegadi</span>
+              <span id="withdraw-net-val">$0.00</span>
+            </div>
+          </div>
+          <input class="glass-input" id="withdraw-dest-input" type="text" maxlength="64" placeholder="9860 XXXX XXXX XXXX" style="width:100%;">
+          <button class="btn-pill btn-block" id="btn-withdraw-submit" type="button" disabled>Yechib olish ($1.43)</button>
+
+          <p class="withdraw-note" id="withdraw-note">Yechib olish so‘rovi 3 kun ichida ko‘rib chiqiladi.</p>
+        </div>
+
+        <div class="convert-card glass-card" id="convert-card">
+          <div class="convert-head">
+            <div class="convert-title" id="convert-title">💵 → 💎 Konvertatsiya</div>
+            <div class="convert-rate-pill" id="convert-rate">100 💵 = 10 💎</div>
+          </div>
+          <div class="convert-preview-box">
+            <span class="convert-val cash" id="convert-cash-val">100 💵</span>
+            <span class="convert-arrow">→</span>
+            <span class="convert-val diamond" id="convert-diamond-val">10 💎</span>
+          </div>
+          <div class="convert-quick-row">
+            <button class="convert-chip active" data-amt="100" type="button">100</button>
+            <button class="convert-chip" data-amt="500" type="button">500</button>
+            <button class="convert-chip" data-amt="1000" type="button">1 000</button>
+            <button class="convert-chip" data-amt="max" id="convert-chip-max" type="button">Maks</button>
+          </div>
+          <button class="btn-pill btn-block convert-submit-btn" id="btn-convert-submit" type="button" disabled>Almashtirish (+10 💎)</button>
+        </div>
+
+        <div class="withdraw-history-wrap glass-card hidden" id="withdraw-history-wrap">
+          <div class="withdraw-history-title" id="withdraw-history-title">So‘rovlar tarixi</div>
+          <div class="withdraw-history-list" id="withdraw-history-list"></div>
+        </div>
+      </section>
+
+      <!-- 5. PROFILE & THEMES VIEW -->
+      <section class="view" id="view-profile" aria-label="Profil">
+        <div class="profile-head-row">
+          <div class="section-head" style="padding:0;">
+            <h1 class="section-title" id="profile-title">Profil va do‘kon</h1>
+            <p class="section-sub" id="profile-sub">Natijalaringiz va 3D harflar dizayni</p>
+          </div>
+          <button class="settings-open-btn glass-pill" id="btn-open-settings" type="button">
+            <span>⚙️</span>
+            <span id="btn-open-settings-label">Sozlamalar</span>
+          </button>
+        </div>
+
+        <div class="profile-card glass-card">
+          <div class="profile-top">
+            <div class="avatar-circle" id="profile-badge">🌱</div>
+            <div class="profile-info">
+              <div class="rank-label" id="profile-rank">Unvon: Shogird</div>
+              <div class="name-edit-row">
+                <input class="glass-input" id="profile-name-input" type="text" maxlength="16" placeholder="Ismingiz" style="padding:8px 12px;">
+                <button class="btn-pill" id="btn-save-name" type="button" style="padding:8px 14px;font-size:12.5px;">Saqlash</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="rank-progress-wrap">
+            <div class="rank-progress-text">
+              <span id="rank-progress-label">Keyingi unvon: Bilimdon</span>
+              <span id="rank-progress-count">0 / 5</span>
+            </div>
+            <div class="progress-track">
+              <div class="progress-fill" id="rank-progress-bar"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="stats-grid">
+          <div class="stat-box glass-card">
+            <div class="stat-value" id="stat-levels">0</div>
+            <div class="stat-label" id="stat-label-games">O‘yinlar</div>
+          </div>
+          <div class="stat-box glass-card">
+            <div class="stat-value" id="stat-words">0</div>
+            <div class="stat-label" id="stat-label-words">So‘zlar</div>
+          </div>
+          <div class="stat-box glass-card">
+            <div class="stat-value" id="stat-wins">0</div>
+            <div class="stat-label" id="stat-label-wins">G‘alabalar</div>
+          </div>
+        </div>
+
+        <div class="profile-menu-list">
+          <button class="profile-menu-item glass-card" id="btn-open-leaderboard" type="button">
+            <span class="profile-menu-ico">🏆</span>
+            <div class="profile-menu-text">
+              <div class="profile-menu-title" id="lb-menu-title">Top-10 reyting</div>
+              <div class="profile-menu-sub" id="lb-menu-sub">Eng kuchli o‘yinchilar ro‘yxati</div>
+            </div>
+            <span class="profile-menu-arrow">›</span>
+          </button>
+
+          <button class="profile-menu-item glass-card" id="btn-open-letter-shop" type="button">
+            <span class="profile-menu-ico">🎨</span>
+            <div class="profile-menu-text">
+              <div class="profile-menu-title" id="shop-title">Harflar dizayni</div>
+              <div class="profile-menu-sub" id="shop-sub">3D harflar ko‘rinishini pullar bilan sotib oling</div>
+            </div>
+            <span class="profile-menu-arrow">›</span>
+          </button>
+
+          <button class="profile-menu-item glass-card" id="btn-open-invite" type="button">
+            <span class="profile-menu-ico">👥</span>
+            <div class="profile-menu-text">
+              <div class="profile-menu-title" id="invite-menu-title">Do‘st taklif qilish</div>
+              <div class="profile-menu-sub" id="invite-menu-sub">Har bir do‘st uchun +200 💎, +500 💵 va 🎁 quti</div>
+            </div>
+            <span class="profile-menu-arrow">›</span>
+          </button>
+        </div>
+        <div style="text-align:center;font-size:10.5px;color:rgba(15,33,55,0.45);margin-top:8px;">World of Words • v1.0.19</div>
+      </section>
+    </main>
+
+    <!-- Bottom Floating Tab Bar -->
+    <nav class="tab-bar" aria-label="Asosiy menyu">
+      <button class="tab-btn active" data-tab="game" type="button">
+        <span class="tab-ico">🧩</span>
+        <span id="tab-label-game">O‘yin</span>
+      </button>
+      <button class="tab-btn" data-tab="wheel" type="button">
+        <span class="tab-ico">🎡</span>
+        <span id="tab-label-wheel">Baraban</span>
+      </button>
+      <button class="tab-btn" data-tab="map" type="button">
+        <span class="tab-ico">🗺️</span>
+        <span id="tab-label-map">Xarita</span>
+      </button>
+      <button class="tab-btn" data-tab="withdraw" type="button">
+        <span class="tab-ico">💎</span>
+        <span id="tab-label-withdraw">Yechish</span>
+      </button>
+      <button class="tab-btn" data-tab="profile" type="button">
+        <span class="tab-ico">👤</span>
+        <span id="tab-label-profile">Profil</span>
+      </button>
+    </nav>
+
+    <!-- Toast Notification -->
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+    <!-- Confetti Layer -->
+    <div class="confetti-layer" id="confetti-layer" aria-hidden="true"></div>
+
+    <!-- Level Complete Modal -->
+    <div class="modal-backdrop" id="modal-level-complete">
+      <div class="modal-card">
+        <div class="modal-emoji" id="modal-win-emoji">🎉</div>
+        <h3 class="modal-title" id="modal-win-title">Barakalla!</h3>
+        <p class="modal-text" id="modal-win-text">Siz barcha so‘zlarni muvaffaqiyatli topdingiz!</p>
+        <div class="modal-reward" id="modal-win-reward">+40 💵</div>
+        <button class="btn-pill btn-block" id="btn-next-level" type="button">Keyingi bosqich</button>
+      </div>
+    </div>
+
+    <!-- Duel Result Modal -->
+    <div class="modal-backdrop" id="modal-duel-result">
+      <div class="modal-card">
+        <div class="modal-emoji" id="duel-result-emoji">🏆</div>
+        <h3 class="modal-title" id="duel-result-title">G‘alaba!</h3>
+        <p class="modal-text" id="duel-result-text">Siz raqibdan tezroq bo‘ldingiz!</p>
+        <div class="modal-reward" id="duel-result-reward">+60 💵</div>
+        <div style="display:flex;gap:8px;width:100%;">
+          <button class="btn-pill secondary" id="btn-duel-modal-close" type="button" style="flex:1;">Yopish</button>
+          <button class="btn-pill" id="btn-duel-rematch" type="button" style="flex:1;">Qayta</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Simulated Rewarded Ad Modal -->
+    <div class="modal-backdrop" id="modal-ad">
+      <div class="modal-card">
+        <div class="modal-emoji">🎬</div>
+        <h3 class="modal-title" id="modal-ad-title">Reklama</h3>
+        <p class="modal-text" id="modal-ad-text">Haqiqiy ilovada bu yerda Google AdMob video reklamasi ko‘rinadi.</p>
+        <div class="ad-progress-track">
+          <div class="ad-progress-fill" id="ad-progress-fill"></div>
+        </div>
+        <div style="font-size:13px;font-weight:800;color:var(--accent-strong);" id="ad-countdown-text">3 soniya qoldi...</div>
+      </div>
+    </div>
+
+    <!-- Day 7 Gift Box Modal -->
+    <div class="modal-backdrop" id="modal-gift-box">
+      <div class="modal-card gift-modal-card">
+        <div class="gift-hero" id="gift-hero-icon">🎁</div>
+        <h3 class="modal-title" id="gift-modal-title">7-kun Sovg‘a qutisi!</h3>
+        <p class="modal-text" id="gift-modal-text">Ichida pullar va foydali yordamchi funksiyalar yashiringan!</p>
+        <div class="gift-rewards-list hidden" id="gift-rewards-list"></div>
+        <button class="btn-pill gold btn-block" id="btn-open-gift" type="button">Qutini ochish</button>
+      </div>
+    </div>
+
+    <!-- Settings Modal -->
+    <div class="modal-backdrop" id="modal-settings">
+      <div class="modal-card settings-modal-card">
+        <div class="settings-modal-head">
+          <h3 class="modal-title" id="settings-modal-title" style="font-size:20px;">⚙️ Sozlamalar</h3>
+          <button class="icon-btn glass-pill" id="btn-close-settings" type="button" aria-label="Yopish" style="width:34px;height:34px;font-size:14px;">✕</button>
+        </div>
+
+        <div class="settings-group">
+          <div class="settings-section-label" id="settings-lang-label">Til</div>
+          <div class="lang-switch-bar" id="settings-lang-bar">
+            <button class="lang-chip active" data-lang="uz" type="button">O‘zbek</button>
+            <button class="lang-chip" data-lang="en" type="button">English</button>
+            <button class="lang-chip" data-lang="ru" type="button">Русский</button>
+          </div>
+        </div>
+
+        <div class="settings-group">
+          <div class="settings-row">
+            <div class="settings-row-text">
+              <div class="settings-row-title" id="settings-sound-label">Ovoz effektlari</div>
+            </div>
+            <button class="ios-switch on" id="settings-sound-toggle" type="button" role="switch" aria-checked="true">
+              <span class="ios-switch-knob"></span>
+            </button>
+          </div>
+          <div class="settings-divider"></div>
+          <div class="settings-row">
+            <div class="settings-row-text">
+              <div class="settings-row-title" id="settings-music-label">Orqa fon musiqasi</div>
+            </div>
+            <button class="ios-switch on" id="settings-music-toggle" type="button" role="switch" aria-checked="true">
+              <span class="ios-switch-knob"></span>
+            </button>
+          </div>
+          <div class="settings-divider"></div>
+          <div class="settings-row">
+            <div class="settings-row-text">
+              <div class="settings-row-title" id="settings-haptic-label">Tebranish (Vibratsiya)</div>
+            </div>
+            <button class="ios-switch on" id="settings-haptic-toggle" type="button" role="switch" aria-checked="true">
+              <span class="ios-switch-knob"></span>
+            </button>
+          </div>
+        </div>
+
+        <div class="settings-group">
+          <div class="settings-row">
+            <div class="settings-row-text">
+              <div class="settings-row-title" id="settings-account-label">Ilovadan chiqish</div>
+              <div class="settings-row-sub" id="settings-account-info">Bosh ekranga qaytish</div>
+            </div>
+            <button class="copy-btn" id="btn-settings-auth" type="button">Chiqish</button>
+          </div>
+          <button class="danger-outline-btn hidden" id="btn-delete-account" type="button">🗑️ Akkauntni o‘chirish</button>
+        </div>
+
+        <button class="btn-pill btn-block" id="btn-settings-done" type="button">Tayyor</button>
+      </div>
+    </div>
+
+    <!-- Out-of-Booster Ad Offer Modal -->
+    <div class="modal-backdrop" id="modal-booster-ad">
+      <div class="modal-card">
+        <div class="modal-emoji" id="booster-ad-icon">💡</div>
+        <h3 class="modal-title" id="booster-ad-title">Bepul yordam oling!</h3>
+        <p class="modal-text" id="booster-ad-text">1 ta bepul yordam olish uchun qisqa reklama ko‘rasizmi?</p>
+        <div style="display:flex;gap:8px;width:100%;">
+          <button class="btn-pill secondary" id="btn-booster-ad-cancel" type="button" style="flex:1;">Keyinroq</button>
+          <button class="btn-pill gold" id="btn-booster-ad-watch" type="button" style="flex:1.4;">🎬 Reklama (+1)</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- First-Time Account Sign-In Modal -->
+    <div class="modal-backdrop" id="modal-auth">
+      <div class="modal-card auth-modal-card">
+        <div class="modal-emoji">🔐</div>
+        <h3 class="modal-title" id="auth-modal-title">Hisobingizni ulang</h3>
+        <p class="modal-text" id="auth-modal-sub">O‘yin, pullar va yutuqlaringiz yo‘qolmasligi uchun akkaunt orqali kiring.</p>
+        <button class="btn-pill google-btn btn-block" id="btn-auth-google" type="button">🔵 Google bilan kirish</button>
+        <div class="ref-prefix-wrap" style="width:100%;">
+          <span class="ref-prefix-tag">WOW-</span>
+          <input class="glass-input ref-prefix-input" id="auth-referral-input" type="text" inputmode="numeric" maxlength="6" placeholder="123456">
+          <span class="ref-check-badge hidden" id="auth-ref-badge" aria-live="polite"></span>
+        </div>
+        <div class="auth-ref-status hidden" id="auth-ref-status"></div>
+        <button class="auth-guest-link" id="btn-auth-guest" type="button">Mehmon sifatida davom etish</button>
+      </div>
+    </div>
+
+    <!-- Guest Sign-In Warning Modal -->
+    <div class="modal-backdrop" id="modal-guest-warn">
+      <div class="modal-card auth-modal-card">
+        <div class="modal-emoji">⚠️</div>
+        <h3 class="modal-title" id="guest-warn-title">Mehmon sifatida kirish</h3>
+        <p class="modal-text" id="guest-warn-text">Agar mehmon sifatida kirsangiz, ilovani qayta ochganingizda ma’lumotlaringiz saqlanmaydi. Shuning uchun Google hisob orqali kirishni maslahat beramiz.</p>
+        <button class="btn-pill google-btn btn-block" id="btn-guest-warn-google" type="button">🔵 Google bilan kirish</button>
+        <button class="auth-guest-link" id="btn-guest-warn-continue" type="button">Baribir mehmon bo‘lib kirish</button>
+      </div>
+    </div>
+
+    <!-- Delete Account Confirmation Modal -->
+    <div class="modal-backdrop" id="modal-delete-account">
+      <div class="modal-card auth-modal-card">
+        <div class="modal-emoji">🗑️</div>
+        <h3 class="modal-title" id="delete-acc-title">Akkauntni o‘chirish</h3>
+        <p class="modal-text" id="delete-acc-text">Haqiqatan ham akkauntingiz va barcha o‘yin ma’lumotlaringizni o‘chirib tashlamoqchimisiz? Bu amalni ortga qaytarib bo‘lmaydi.</p>
+        <button class="btn-pill danger-solid-btn btn-block" id="btn-delete-acc-confirm" type="button">Ha, o‘chirish</button>
+        <button class="auth-guest-link" id="btn-delete-acc-cancel" type="button">Bekor qilish</button>
+      </div>
+    </div>
+
+    <!-- Letter Styles Shop Modal -->
+    <div class="modal-backdrop" id="modal-letter-shop">
+      <div class="modal-card shop-modal-card">
+        <div class="shop-modal-head">
+          <h3 class="modal-title" id="shop-modal-title">🎨 Harflar dizayni</h3>
+          <button class="icon-btn glass-pill" id="btn-close-letter-shop" type="button" aria-label="Yopish" style="width:32px;height:32px;font-size:15px;">✕</button>
+        </div>
+        <div class="shop-modal-scroll">
+          <div class="letter-style-grid" id="letter-style-grid"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Invite Friends Modal -->
+    <div class="modal-backdrop" id="modal-invite">
+      <div class="modal-card invite-modal-card">
+        <div class="modal-emoji">👥</div>
+        <h3 class="modal-title" id="invite-modal-title">Do‘st taklif qilish</h3>
+        <div class="invite-reward-pill" id="invite-reward-pill">+200 💎  +  +500 💵  +  🎁</div>
+        <p class="modal-text" id="invite-modal-sub">Do‘stingiz havola orqali kirib, 1-bosqichda kamida 3 ta o‘yin tugatsa, ikkingizga ham mukofot beriladi!</p>
+        <div class="invite-code-box">
+          <span class="invite-code-label" id="invite-code-label">Sizning kodingiz</span>
+          <div class="invite-code-row">
+            <span class="invite-code-val" id="invite-code-val">WOW-0000</span>
+            <button class="copy-btn" id="btn-copy-invite" type="button">Nusxa</button>
+          </div>
+        </div>
+        <div class="invite-code-box" id="invite-redeem-box">
+          <span class="invite-code-label" id="invite-redeem-label">Do‘st kodini kiritish</span>
+          <div class="name-edit-row" style="margin-top:4px;">
+            <div class="ref-prefix-wrap" style="flex:1;">
+              <span class="ref-prefix-tag">WOW-</span>
+              <input class="glass-input ref-prefix-input" id="invite-redeem-input" type="text" inputmode="numeric" maxlength="6" placeholder="123456" style="padding:7px 8px;">
+            </div>
+            <button class="btn-pill" id="btn-redeem-invite" type="button" style="padding:7px 12px;font-size:12px;">Tasdiqlash</button>
+          </div>
+        </div>
+        <div class="invite-stat-row" id="invite-stat-row">Taklif qilinganlar: 0</div>
+        <div class="invite-friends-list" id="invite-friends-list"></div>
+        <button class="btn-pill btn-block" id="btn-share-invite" type="button">📤 Do‘stlarga ulashish</button>
+        <button class="btn-pill secondary btn-block" id="btn-close-invite" type="button">Yopish</button>
+      </div>
+    </div>
+
+    <!-- Diamond Earning Info Modal -->
+    <div class="modal-backdrop" id="modal-diamond-info">
+      <div class="modal-card diamond-info-card">
+        <div class="modal-emoji">💎</div>
+        <h3 class="modal-title" id="diamond-info-title">Olmos qanday yig‘iladi?</h3>
+        <div class="diamond-info-list">
+          <div class="diamond-info-row">
+            <span class="diamond-info-ico">🎮</span>
+            <span id="diamond-info-game">Har bir o‘yin tugaganda: +1 💎</span>
+          </div>
+          <div class="diamond-info-row">
+            <span class="diamond-info-ico">🏆</span>
+            <span id="diamond-info-stage">Har bir bosqich (24 o‘yin) tugaganda: +10 💎 bonus</span>
+          </div>
+          <div class="diamond-info-row">
+            <span class="diamond-info-ico">🎡</span>
+            <span id="diamond-info-wheel">Omad barabani: 1, 3, 10, 100 va 1 000 💎 gacha</span>
+          </div>
+          <div class="diamond-info-row">
+            <span class="diamond-info-ico">🎁</span>
+            <span id="diamond-info-gift">6 soatlik sovg‘a qutisi: 1 dan 10 💎 gacha</span>
+          </div>
+          <div class="diamond-info-row starter">
+            <span class="diamond-info-ico">🔥</span>
+            <span id="diamond-info-starter">3 kunlik bonus (yoki 1–3 bosqich): o‘yin +3 💎, bosqich +25 💎, baraban va quti ×2</span>
+          </div>
+        </div>
+        <div class="withdraw-rate-pill" id="diamond-info-rate">5 000 💎 = $0.75</div>
+        <button class="btn-pill btn-block" id="btn-diamond-info-close" type="button">Tushunarli</button>
+      </div>
+    </div>
+
+    <!-- VIP Subscription Modal -->
+    <div class="modal-backdrop" id="modal-vip">
+      <div class="modal-card vip-modal-card">
+        <button class="vip-close-x" id="btn-close-vip-x" type="button" aria-label="Yopish">✕</button>
+        <div class="vip-hero-orb">
+          <span class="vip-hero-crown">👑</span>
+        </div>
+        <h3 class="vip-modal-title" id="vip-modal-title">VIP Obuna</h3>
+        <div class="vip-status-pill hidden" id="vip-status-pill">✓ Faol • 6k 23:59:59</div>
+        <div class="vip-starter-pill hidden" id="vip-starter-pill">🔥 Boshlang‘ich aksiya • 2k 23:59:59</div>
+
+        <div class="vip-plans-scroll">
+          <div class="vip-plan-card active">
+            <div class="vip-plan-head">
+              <span class="vip-plan-name" id="vip-plan-week-name">VIP1</span>
+              <span class="vip-bonus-chip hidden" id="vip-bonus-chip-1">+50% 💎</span>
+              <span class="vip-plan-price">$0.99</span>
+            </div>
+            <div class="vip-perk-list">
+              <div class="vip-perk-row">
+                <span class="vip-perk-text" id="vip-perk-noads">🚫 Reklamasiz</span>
+              </div>
+              <div class="vip-perk-row">
+                <span class="vip-perk-text" id="vip-perk-wheel">🎡 Kunlik 20 ta baraban reklamasiz — BEPUL</span>
+              </div>
+              <div class="vip-perk-row">
+                <span class="vip-perk-text" id="vip-perk-duration">⏳ Muddati: 7 kun (1 hafta)</span>
+              </div>
+              <div class="vip-perk-row">
+                <span class="vip-perk-text" id="vip-perk-diamonds">💎 +300 olmos bonus</span>
+              </div>
+            </div>
+            <button class="vip-buy-btn" id="btn-buy-vip-week" type="button">Faollashtirish — $0.99</button>
+          </div>
+
+          <div class="vip-plan-card vip-plan-plus">
+            <div class="vip-plan-head">
+              <span class="vip-plan-name plus" id="vip-plan-plus-name">VIP2</span>
+              <span class="vip-bonus-chip hidden" id="vip-bonus-chip-2">+30% 💎</span>
+              <span class="vip-plan-price plus">$3.99</span>
+            </div>
+            <div class="vip-perk-list">
+              <div class="vip-perk-row">
+                <span class="vip-perk-text" id="vip-plus-perk-noads">🚫 Qo‘shimcha reklamalarsiz</span>
+              </div>
+              <div class="vip-perk-row">
+                <span class="vip-perk-text" id="vip-plus-perk-wheel">🎡 Kunlik 25 ta tekin baraban spin</span>
+              </div>
+              <div class="vip-perk-row">
+                <span class="vip-perk-text" id="vip-plus-perk-duration">⏳ Muddati: 20 kun</span>
+              </div>
+              <div class="vip-perk-row">
+                <span class="vip-perk-text" id="vip-plus-perk-diamonds">💎 +1 500 olmos bonus</span>
+              </div>
+            </div>
+            <button class="vip-buy-btn plus" id="btn-buy-vip-plus" type="button">Faollashtirish — $3.99</button>
+          </div>
+
+          <div class="vip-plan-card vip-plan-pro">
+            <div class="vip-plan-head">
+              <span class="vip-plan-name pro" id="vip-plan-pro-name">VIP3</span>
+              <span class="vip-bonus-chip hidden" id="vip-bonus-chip-3">+10% 💎</span>
+              <span class="vip-plan-price pro">$8.99</span>
+            </div>
+            <div class="vip-perk-list">
+              <div class="vip-perk-row">
+                <span class="vip-perk-text" id="vip-pro-perk-noads">🚫 Qo‘shimcha reklamalarsiz</span>
+              </div>
+              <div class="vip-perk-row">
+                <span class="vip-perk-text" id="vip-pro-perk-wheel">🎡 Kunlik 40 ta tekin baraban spin</span>
+              </div>
+              <div class="vip-perk-row">
+                <span class="vip-perk-text" id="vip-pro-perk-gift">🎁 Sovg‘a qutisi har 3 soatda</span>
+              </div>
+              <div class="vip-perk-row">
+                <span class="vip-perk-text" id="vip-pro-perk-duration">⏳ Muddati: 45 kun</span>
+              </div>
+              <div class="vip-perk-row">
+                <span class="vip-perk-text" id="vip-pro-perk-diamonds">💎 +7 000 olmos bonus</span>
+              </div>
+            </div>
+            <button class="vip-buy-btn pro" id="btn-buy-vip-pro" type="button">Faollashtirish — $8.99</button>
+          </div>
+        </div>
+
+        <p class="vip-note" id="vip-note">To‘lovlar Google Play Billing orqali amalga oshiriladi.</p>
+        <button class="vip-secondary-btn" id="btn-close-vip" type="button">Yopish</button>
+      </div>
+    </div>
+
+    <!-- Tournament Modal -->
+    <div class="modal-backdrop" id="modal-tournament">
+      <div class="modal-card tourn-modal-card">
+        <button class="vip-close-x" id="btn-close-tourn-x" type="button" aria-label="Yopish">✕</button>
+        <button class="tourn-info-btn" id="btn-tourn-info" type="button" aria-label="Turnir qoidalari">!</button>
+        <div class="tourn-hero-orb">
+          <span class="tourn-hero-ico">🏆</span>
+        </div>
+        <h3 class="tourn-modal-title" id="tourn-modal-title">Olmos Turniri</h3>
+        <div class="tourn-timer-pill" id="tourn-timer-pill">⏳ 6k 23:59:59</div>
+
+        <div class="tourn-pool-box">
+          <div class="tourn-pool-label" id="tourn-pool-label">Umumiy mukofot fondi</div>
+          <div class="tourn-pool-val" id="tourn-pool-val">💎 0</div>
+          <div class="tourn-meta-row">
+            <span id="tourn-players-label">Ishtirokchilar: 0 / 50</span>
+            <span id="tourn-tier-badge">Min: 50</span>
+          </div>
+          <div class="progress-track tourn-track">
+            <div class="progress-fill tourn-fill" id="tourn-progress-bar"></div>
+          </div>
+        </div>
+
+        <div class="tourn-ticket-box" id="tourn-ticket-box">
+          <div class="tourn-ticket-row">
+            <span class="tourn-ticket-name" id="tourn-ticket-label">🎟️ Chipta narxi</span>
+            <span class="tourn-ticket-price">50 💎</span>
+          </div>
+          <div class="tourn-ticket-row">
+            <span class="tourn-ticket-sub" id="tourn-my-tickets">Mening chiptalarim: 0 / 20</span>
+            <span class="tourn-chance-badge" id="tourn-chance-badge">0%</span>
+          </div>
+          <button class="tourn-buy-btn" id="btn-buy-ticket" type="button">🎟️ Chipta olish (50 💎)</button>
+        </div>
+
+        <div class="tourn-drawing-box hidden" id="tourn-drawing-box">
+          <div class="tourn-drawing-spinner">🎲</div>
+          <div class="tourn-drawing-title" id="tourn-drawing-title">Yutuqlar tasodifiy tarzda tarqatilyapti...</div>
+          <div class="tourn-drawing-sub" id="tourn-drawing-sub">Iltimos, sabr qiling!</div>
+          <div class="tourn-drawing-timer" id="tourn-drawing-timer">05:00</div>
+        </div>
+
+        <div class="tourn-winners-box hidden" id="tourn-winners-box">
+          <div class="tourn-winners-title" id="tourn-winners-title">🎉 G‘oliblar ro‘yxati</div>
+          <div class="tourn-winners-list" id="tourn-winners-list"></div>
+          <button class="tourn-buy-btn" id="btn-tourn-new-cycle" type="button" style="margin-top:6px;">Yangi turnir</button>
+        </div>
+
+        <p class="vip-note" id="tourn-note">Haqiqiy ko‘p o‘yinchili turnir va tasodifiy taqsimot server (Firebase) ulanganda jonli ishlaydi.</p>
+        <button class="tourn-history-btn" id="btn-tourn-last-winners" type="button">📜 Oxirgi yutuqlar ro‘yxati</button>
+        <button class="vip-secondary-btn" id="btn-close-tourn" type="button">Yopish</button>
+      </div>
+    </div>
+
+    <!-- Tournament Rules Info Modal -->
+    <div class="modal-backdrop" id="modal-tournament-info">
+      <div class="modal-card tourn-info-card">
+        <div class="modal-emoji">🏆</div>
+        <h3 class="modal-title" id="tourn-info-title">Turnir qoidalari</h3>
+        <div class="tourn-info-scroll">
+          <div class="diamond-info-row">
+            <span class="diamond-info-ico">🎟️</span>
+            <span id="tourn-info-ticket">1 chipta = 50 💎. Har bir o‘yinchi maks 20 ta chipta ola oladi.</span>
+          </div>
+          <div class="diamond-info-row">
+            <span class="diamond-info-ico">⏳</span>
+            <span id="tourn-info-cycle">Turnir 7 kun davom etadi. Boshlanishi uchun kamida 50 nafar ishtirokchi kerak.</span>
+          </div>
+          <div class="diamond-info-row starter">
+            <span class="diamond-info-ico">🥉</span>
+            <span id="tourn-info-t1">50–99 kishi (10 g‘olib): 1-o‘rin 30%, 2 va 3-o‘rin 15% dan, 4–10-o‘rin (7 kishi) qolgan 40% teng.</span>
+          </div>
+          <div class="diamond-info-row">
+            <span class="diamond-info-ico">🥈</span>
+            <span id="tourn-info-t2">100–249 kishi (50 g‘olib): 1-o‘rin 30%, 2-o‘rin 15%, 3-o‘rin 10%, 4–25-o‘rin 25% teng, 26–50-o‘rin qolgan 20% teng.</span>
+          </div>
+          <div class="diamond-info-row">
+            <span class="diamond-info-ico">🥇</span>
+            <span id="tourn-info-t3">250+ kishi (100 g‘olib): 1-o‘rin 30%, 2-o‘rin 15%, 3-o‘rin 10%, 4–50-o‘rin 25% teng, 51–100-o‘rin qolgan 20% teng.</span>
+          </div>
+          <div class="diamond-info-row">
+            <span class="diamond-info-ico">🎲</span>
+            <span id="tourn-info-random">7 kun tugagach, barcha yig‘ilgan olmoslar ishtirokchilarga tasodifiy tarzda taqsimlanadi!</span>
+          </div>
+          <div class="diamond-info-row">
+            <span class="diamond-info-ico">↩️</span>
+            <span id="tourn-info-refund">7 kunda 50 kishi yig‘ilmasa, chipta olgan barchaga olmoslari to‘liq qaytariladi.</span>
+          </div>
+        </div>
+        <button class="btn-pill btn-block" id="btn-close-tourn-info" type="button">Tushunarli</button>
+      </div>
+    </div>
+
+    <!-- Tournament Winner Celebration Modal -->
+    <div class="modal-backdrop" id="modal-tourn-win">
+      <div class="modal-card tourn-win-card">
+        <div class="tourn-win-medal" id="tourn-win-medal">🥇</div>
+        <h3 class="tourn-modal-title" id="tourn-win-title">Turnir g‘olibi!</h3>
+        <p class="tourn-win-text" id="tourn-win-text">Tabriklaymiz! Siz 1-o‘rinni egalladingiz!</p>
+        <div class="tourn-win-prize" id="tourn-win-prize">+3 600 💎</div>
+        <button class="tourn-buy-btn" id="btn-tourn-win-ok" type="button">Ajoyib!</button>
+      </div>
+    </div>
+
+    <!-- Tournament Last Winners History Modal -->
+    <div class="modal-backdrop" id="modal-tourn-history">
+      <div class="modal-card tourn-modal-card">
+        <button class="vip-close-x" id="btn-close-tourn-history-x" type="button" aria-label="Yopish">✕</button>
+        <div class="modal-emoji" style="font-size:34px;">📜</div>
+        <h3 class="tourn-modal-title" id="tourn-history-title">Oxirgi yutuqlar ro‘yxati</h3>
+        <div class="tourn-winners-list" id="tourn-history-list" style="width:100%;max-height:280px;"></div>
+        <button class="vip-secondary-btn" id="btn-close-tourn-history" type="button">Yopish</button>
+      </div>
+    </div>
+
+    <!-- Daily Quests Modal -->
+    <div class="modal-backdrop" id="modal-quests">
+      <div class="modal-card quests-modal-card">
+        <button class="vip-close-x" id="btn-close-quests-x" type="button" aria-label="Yopish">✕</button>
+        <div class="modal-emoji">🎯</div>
+        <h3 class="modal-title" id="quests-modal-title">Kunlik vazifalar</h3>
+        <div class="quests-bonus-pill" id="quests-bonus-pill">3/3 bonus: +15 💎</div>
+        <div class="quests-list" id="quests-list"></div>
+        <button class="btn-pill btn-block hidden" id="btn-claim-quest-bonus" type="button">Bonusni olish (+15 💎)</button>
+        <button class="btn-pill secondary btn-block" id="btn-close-quests" type="button">Yopish</button>
+      </div>
+    </div>
+
+    <!-- Top-10 Leaderboard Modal -->
+    <div class="modal-backdrop" id="modal-leaderboard">
+      <div class="modal-card lb-modal-card">
+        <button class="vip-close-x" id="btn-close-lb-x" type="button" aria-label="Yopish">✕</button>
+        <div class="modal-emoji">🥇</div>
+        <h3 class="modal-title" id="lb-modal-title">Kunlik Top-10 reyting</h3>
+        <p class="lb-promo-text" id="lb-promo-text">Kunlik Top-10 o‘yinchilar ro‘yxatiga kirib, har kuni olmos yutuqlarini qo‘lga kiriting!</p>
+        <div class="lb-reward-strip" id="lb-reward-strip">🥇 +80 💎 • 🥈 +50 💎 • 🥉 +30 💎 • 4–10: +13 💎</div>
+        <div class="lb-timer-pill" id="lb-timer-pill">⏳ --:--:--</div>
+        <div class="lb-list" id="lb-list"></div>
+        <button class="btn-pill btn-block hidden" id="btn-claim-daily-lb" type="button">🎁 Kunlik mukofotni olish</button>
+        <button class="btn-pill secondary btn-block" id="btn-close-lb" type="button">Yopish</button>
+      </div>
+    </div>
+
+    <!-- First-Time Language Picker Modal -->
+    <div class="modal-backdrop" id="modal-lang-picker">
+      <div class="modal-card lang-picker-card">
+        <div class="modal-emoji">🌍</div>
+        <h3 class="modal-title" id="lang-picker-title">Tilni tanlang</h3>
+        <p class="modal-text" id="lang-picker-sub">Choose your language • Выберите язык</p>
+        <div class="lang-picker-list">
+          <button class="lang-pick-btn" data-pick-lang="uz" type="button">O‘zbek</button>
+          <button class="lang-pick-btn" data-pick-lang="en" type="button">English</button>
+          <button class="lang-pick-btn" data-pick-lang="ru" type="button">Русский</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Splash / Entry Screen -->
+    <div class="splash-screen" id="splash-screen" aria-label="Yuklanmoqda">
+      <div class="splash-lang-switch" id="splash-lang-switch" role="group" aria-label="Language">
+        <button class="splash-lang-opt" type="button" data-lang="uz">UZ</button>
+        <button class="splash-lang-opt" type="button" data-lang="en">EN</button>
+        <button class="splash-lang-opt" type="button" data-lang="ru">RU</button>
+      </div>
+      <div class="splash-art" aria-hidden="true"></div>
+      <div class="season-overlay" aria-hidden="true"></div>
+      <div class="season-particles" id="season-particles" aria-hidden="true"></div>
+      <div class="splash-vignette" aria-hidden="true"></div>
+      <div class="splash-railway" id="splash-railway" aria-hidden="true">
+        <div class="splash-train" id="splash-train">
+          <img class="train-3d-img" src="assets/train-3d.png" alt="">
+          <div class="train-3d-letters">
+            <span class="train-3d-cube" style="left:6.5%;">O</span>
+            <span class="train-3d-cube" style="left:19.1%;">L</span>
+            <span class="train-3d-cube" style="left:31.8%;">M</span>
+            <span class="train-3d-cube" style="left:44.4%;">A</span>
+            <span class="train-3d-cube" style="left:57.1%;">S</span>
+          </div>
+          <div class="train-3d-steam">
+            <span class="steam-puff"></span>
+            <span class="steam-puff"></span>
+            <span class="steam-puff"></span>
+            <span class="steam-puff"></span>
+          </div>
+          <div class="train-3d-headlight"></div>
+        </div>
+      </div>
+      <div class="splash-content">
+        <div class="splash-hero-top">
+          <div class="splash-logo-tiles" aria-hidden="true">
+            <span class="splash-tile">W</span>
+            <span class="splash-tile">O</span>
+            <span class="splash-tile">W</span>
+          </div>
+          <h1 class="splash-title" id="splash-title">World of Words</h1>
+        </div>
+
+        <div class="splash-hero-bottom">
+          <div class="splash-level-pill hidden" id="splash-level-pill">1-bosqich: Samarqand • 1/24</div>
+          <div class="splash-loader" id="splash-loader">
+            <div class="splash-tip" id="splash-tip">Aql va so‘z boyligingizni sinab ko‘ring...</div>
+            <div class="splash-progress-track">
+              <div class="splash-progress-fill" id="splash-progress-fill"></div>
+            </div>
+            <span class="splash-loading-text" id="splash-loading-text">0%</span>
+          </div>
+          <div class="splash-auth-actions hidden" id="splash-auth-actions">
+            <button class="btn-pill google-btn btn-block" id="btn-splash-google" type="button">🔵 Continue with Google</button>
+            <button class="splash-guest-btn" id="btn-splash-guest" type="button">Continue with Guest</button>
+          </div>
+          <button class="btn-pill splash-play-btn hidden" id="btn-splash-play" type="button">▶ Boshlash</button>
+        </div>
+      </div>
+    </div>
+    <!-- Offline / Internet Required Overlay -->
+    <div class="offline-overlay" id="offline-overlay" aria-live="assertive">
+      <div class="offline-card">
+        <div class="offline-ico">📡</div>
+        <h3 class="offline-title" id="offline-title">Internet talab qilinadi</h3>
+        <p class="offline-text" id="offline-text">O‘yinni davom ettirish uchun internetga ulaning.</p>
+        <button class="btn-pill btn-block" id="btn-retry-internet" type="button">Qayta tekshirish</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="i18n.js"></script>
+  <script src="words.js"></script>
+  <script src="words-en.js"></script>
+  <script src="words-ru.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+  <script src="firebase-sync.js"></script>
+  <script src="admob-config.js"></script>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <script src="telegram-webapp.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
