@@ -4174,20 +4174,156 @@
     if (e.target === $("modal-vip")) closeVipModal();
   });
 
-  $("btn-buy-vip-week").addEventListener("click", function () {
-    SoundFX.bad();
-    showToast(t("serviceComingSoon"));
-  });
+  var activeTgVipPlan = null;
+  var tgVipReceiptBase64 = "";
 
-  $("btn-buy-vip-plus").addEventListener("click", function () {
-    SoundFX.bad();
-    showToast(t("serviceComingSoon"));
-  });
+  function getTgVipPriceLabel(usd) {
+    if (state.lang === "en" || state.lang === "ru") return "$" + usd.toFixed(2);
+    var uzs = Math.round(usd * 12900 / 100) * 100;
+    return uzs.toLocaleString("ru-RU") + " so‘m ($" + usd.toFixed(2) + ")";
+  }
 
-  $("btn-buy-vip-pro").addEventListener("click", function () {
+  function openTgVipPayModal(planKey) {
+    var starter = isStarterDaysActive();
+    var plans = {
+      vip1: { key: "vip1", label: "VIP1", days: 7, usd: 0.99, diamonds: starter ? 450 : 300 },
+      vip2: { key: "vip2", label: "VIP2", days: 20, usd: 3.99, diamonds: starter ? 1950 : 1500 },
+      vip3: { key: "vip3", label: "VIP3", days: 45, usd: 8.99, diamonds: starter ? 7700 : 7000 }
+    };
+    var p = plans[planKey] || plans.vip1;
+    activeTgVipPlan = p;
+    tgVipReceiptBase64 = "";
+    var visa = (window.WOW_TG_VISA) || { number: "4000 0000 0000 0000", holder: "SHOXJAHON MUSAHONOV" };
+    var daysWord = state.lang === "en" ? "days" : (state.lang === "ru" ? "дней" : "kun");
+    setText("tg-pay-title", state.lang === "en" ? "VIP Subscription — Visa" : (state.lang === "ru" ? "VIP Подписка — Visa" : "VIP Obuna — Visa to‘lov"));
+    setText("tg-pay-plan", p.label + " (" + p.days + " " + daysWord + ")");
+    setText("tg-pay-amount", getTgVipPriceLabel(p.usd));
+    setText("tg-pay-diamonds", "+" + p.diamonds.toLocaleString("ru-RU") + " 💎");
+    setText("tg-pay-card-label", state.lang === "en" ? "Visa card number:" : (state.lang === "ru" ? "Номер карты Visa:" : "Visa karta raqami:"));
+    setText("tg-pay-card-num", visa.number);
+    setText("tg-pay-holder", visa.holder);
+    setText("tg-pay-currency-note", state.lang === "en"
+      ? "⚠️ Only UZS and USD transfers are supported on this card. Transfers in other currencies may be lost."
+      : (state.lang === "ru"
+        ? "⚠️ На эту карту можно переводить только UZS и USD. При переводе в другой валюте средства могут быть утеряны."
+        : "⚠️ Kartaga faqat UZS va USD o‘tkazish mumkin. Boshqa pul birliklarida to‘lov qilinsa, mablag‘ingiz yo‘qolishi mumkin."));
+    setText("btn-tg-pay-copy", state.lang === "en" ? "Copy" : (state.lang === "ru" ? "Копировать" : "Nusxalash"));
+    setText("tg-pay-upload-label", state.lang === "en" ? "📎 Upload receipt screenshot" : (state.lang === "ru" ? "📎 Загрузить чек оплаты" : "📎 Chek skrinshotini yuklash"));
+    setText("btn-tg-pay-submit", state.lang === "en" ? "Send Request" : (state.lang === "ru" ? "Отправить заявку" : "So‘rov yuborish"));
+    var nameInp = $("tg-pay-name-input");
+    if (nameInp) {
+      nameInp.placeholder = state.lang === "en" ? "Your full name" : (state.lang === "ru" ? "Ваше имя и фамилия" : "Ism va familiyangiz");
+      if (!nameInp.value && state.playerName && state.playerName !== "O‘yinchi") nameInp.value = state.playerName;
+    }
+    var prev = $("tg-pay-preview");
+    if (prev) { prev.src = ""; prev.classList.add("hidden"); }
+    var fileInp = $("tg-pay-receipt-input");
+    if (fileInp) fileInp.value = "";
+    if ($("modal-vip")) $("modal-vip").classList.remove("open");
+    if ($("modal-tg-vip-pay")) $("modal-tg-vip-pay").classList.add("open");
+  }
+
+  function handleVipBuyClick(planKey) {
+    if (window.WoWTelegram && typeof window.WoWTelegram.isMiniApp === "function" && window.WoWTelegram.isMiniApp()) {
+      openTgVipPayModal(planKey);
+      return;
+    }
     SoundFX.bad();
     showToast(t("serviceComingSoon"));
-  });
+  }
+
+  $("btn-buy-vip-week").addEventListener("click", function () { handleVipBuyClick("vip1"); });
+  $("btn-buy-vip-plus").addEventListener("click", function () { handleVipBuyClick("vip2"); });
+  $("btn-buy-vip-pro").addEventListener("click", function () { handleVipBuyClick("vip3"); });
+
+  if ($("btn-close-tg-vip-pay")) {
+    $("btn-close-tg-vip-pay").addEventListener("click", function () {
+      if ($("modal-tg-vip-pay")) $("modal-tg-vip-pay").classList.remove("open");
+    });
+  }
+  if ($("modal-tg-vip-pay")) {
+    $("modal-tg-vip-pay").addEventListener("click", function (e) {
+      if (e.target === $("modal-tg-vip-pay")) $("modal-tg-vip-pay").classList.remove("open");
+    });
+  }
+  if ($("btn-tg-pay-copy")) {
+    $("btn-tg-pay-copy").addEventListener("click", function () {
+      var raw = ((window.WOW_TG_VISA && window.WOW_TG_VISA.number) || "").replace(/\s+/g, "");
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(raw).catch(function () {});
+      }
+      SoundFX.tap(4);
+      showToast(state.lang === "en" ? "✓ Card copied" : (state.lang === "ru" ? "✓ Карта скопирована" : "✓ Karta raqami nusxalandi"));
+    });
+  }
+  if ($("tg-pay-receipt-input")) {
+    $("tg-pay-receipt-input").addEventListener("change", function (e) {
+      var f = e.target.files && e.target.files[0];
+      if (!f) return;
+      var reader = new FileReader();
+      reader.onload = function (ev) {
+        var img = new Image();
+        img.onload = function () {
+          var maxW = 880;
+          var sc = img.width > maxW ? (maxW / img.width) : 1;
+          var cw = Math.max(1, Math.round(img.width * sc));
+          var ch = Math.max(1, Math.round(img.height * sc));
+          var cv = document.createElement("canvas");
+          cv.width = cw; cv.height = ch;
+          cv.getContext("2d").drawImage(img, 0, 0, cw, ch);
+          tgVipReceiptBase64 = cv.toDataURL("image/jpeg", 0.68);
+          var prev = $("tg-pay-preview");
+          if (prev) { prev.src = tgVipReceiptBase64; prev.classList.remove("hidden"); }
+          setText("tg-pay-upload-label", state.lang === "en" ? "✓ Receipt attached (change)" : (state.lang === "ru" ? "✓ Чек прикреплён (изменить)" : "✓ Chek yuklandi (almashtirish)"));
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(f);
+    });
+  }
+  if ($("btn-tg-pay-submit")) {
+    $("btn-tg-pay-submit").addEventListener("click", function () {
+      var nameVal = ($("tg-pay-name-input") && $("tg-pay-name-input").value.trim()) || "";
+      if (nameVal.length < 2) {
+        SoundFX.bad();
+        showToast(state.lang === "en" ? "Enter your full name" : (state.lang === "ru" ? "Введите имя и фамилию" : "Ism va familiyangizni kiriting"));
+        return;
+      }
+      if (!tgVipReceiptBase64) {
+        SoundFX.bad();
+        showToast(state.lang === "en" ? "Please upload payment receipt" : (state.lang === "ru" ? "Загрузите чек оплаты" : "Iltimos, chek skrinshotini yuklang"));
+        return;
+      }
+      var sb = $("btn-tg-pay-submit");
+      sb.disabled = true;
+      var p = activeTgVipPlan || { key: "vip1", label: "VIP1", days: 7, usd: 0.99, diamonds: 300 };
+      window.WoWFirebase.submitVipRequest({
+        playerName: nameVal,
+        plan: p.key,
+        planLabel: p.label,
+        days: p.days,
+        usd: p.usd.toFixed(2),
+        amountLabel: getTgVipPriceLabel(p.usd),
+        diamonds: p.diamonds,
+        receiptBase64: tgVipReceiptBase64
+      }, state).then(function (res) {
+        sb.disabled = false;
+        if (res && res.ok) {
+          SoundFX.win();
+          launchConfetti();
+          if ($("modal-tg-vip-pay")) $("modal-tg-vip-pay").classList.remove("open");
+          showToast(state.lang === "en"
+            ? "✓ Request sent! Admin will verify soon"
+            : (state.lang === "ru"
+              ? "✓ Заявка отправлена! Админ скоро проверит"
+              : "✓ So‘rov yuborildi! Admin tekshirib VIP ni yoqadi"));
+        } else {
+          SoundFX.bad();
+          showToast(state.lang === "en" ? "Could not send. Check internet" : (state.lang === "ru" ? "Ошибка отправки. Проверьте интернет" : "Yuborib bo‘lmadi. Internetni tekshiring"));
+        }
+      });
+    });
+  }
 
   var AUTO_AD_INTERVAL_MS = 15 * 60 * 1000;
   var lastAutoAdAt = Date.now();

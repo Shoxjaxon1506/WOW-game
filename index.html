@@ -651,6 +651,36 @@
       </div>
     </div>
 
+    <!-- Telegram Mini App ONLY: Manual Visa Card VIP Payment Modal -->
+    <div class="modal-backdrop" id="modal-tg-vip-pay">
+      <div class="modal-card auth-modal-card tg-pay-card">
+        <button class="vip-close-x" id="btn-close-tg-vip-pay" type="button" aria-label="Yopish">✕</button>
+        <div class="modal-emoji">💳</div>
+        <h3 class="modal-title" id="tg-pay-title">VIP Obuna — Visa to‘lov</h3>
+        <div class="tg-pay-summary">
+          <div class="tg-pay-plan" id="tg-pay-plan">VIP1 (7 kun)</div>
+          <div class="tg-pay-amount" id="tg-pay-amount">12 800 so‘m ($0.99)</div>
+          <div class="tg-pay-diamonds" id="tg-pay-diamonds">+300 💎</div>
+        </div>
+        <div class="tg-pay-bank-box">
+          <div class="tg-pay-label" id="tg-pay-card-label">Visa karta raqami:</div>
+          <div class="tg-pay-card-row">
+            <span class="tg-pay-card-num" id="tg-pay-card-num">4000 0000 0000 0000</span>
+            <button class="copy-btn" id="btn-tg-pay-copy" type="button">Nusxalash</button>
+          </div>
+          <div class="tg-pay-holder" id="tg-pay-holder">SHOHJAHON MUSAXONOV</div>
+          <div class="tg-pay-currency-note" id="tg-pay-currency-note">⚠️ Kartaga faqat UZS va USD o‘tkazish mumkin. Boshqa pul birliklarida to‘lov qilinsa, mablag‘ingiz yo‘qolishi mumkin.</div>
+        </div>
+        <input class="glass-input" id="tg-pay-name-input" type="text" maxlength="50" placeholder="Ism va familiyangiz" style="width:100%;">
+        <label class="tg-pay-upload" for="tg-pay-receipt-input">
+          <span id="tg-pay-upload-label">📎 Chek skrinshotini yuklash</span>
+          <input id="tg-pay-receipt-input" type="file" accept="image/*" style="display:none;">
+        </label>
+        <img class="tg-pay-preview hidden" id="tg-pay-preview" alt="Chek">
+        <button class="btn-pill btn-block" id="btn-tg-pay-submit" type="button">So‘rov yuborish</button>
+      </div>
+    </div>
+
     <!-- Letter Styles Shop Modal -->
     <div class="modal-backdrop" id="modal-letter-shop">
       <div class="modal-card shop-modal-card">

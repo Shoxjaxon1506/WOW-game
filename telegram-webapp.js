@@ -3,6 +3,12 @@
   var tg = (window.Telegram && window.Telegram.WebApp) ? window.Telegram.WebApp : null;
   var active = !!(tg && tg.initData && String(tg.initData).length > 0);
 
+  // Telegram Mini App Visa card details (used ONLY inside Telegram Mini App, never in Play Market APK)
+  window.WOW_TG_VISA = {
+    number: "4916 9903 5817 3810",
+    holder: "SHOHJAHON MUSAXONOV"
+  };
+
   function updateSafeInsets() {
     if (!active || !tg) return;
     try {

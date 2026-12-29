@@ -357,6 +357,39 @@
       else ensureAnonAuth(function (u) { if (u) send(u.uid); });
     },
 
+    submitVipRequest: function (rec, state) {
+      if (!ready || !db || !rec) return Promise.resolve({ ok: false, reason: "offline" });
+      var send = function (uid) {
+        return db.collection("vipRequests").add({
+          uid: uid || ((state && state.account && state.account.uid) || ""),
+          playerName: String(rec.playerName || (state && state.playerName) || "Player").slice(0, 60),
+          email: String((state && state.account && state.account.email) || ""),
+          lang: String((state && state.lang) || "uz"),
+          plan: String(rec.plan || "vip1"),
+          planLabel: String(rec.planLabel || "VIP1"),
+          days: Number(rec.days) || 7,
+          diamonds: Number(rec.diamonds) || 300,
+          usd: String(rec.usd || "0.99"),
+          amountLabel: String(rec.amountLabel || "$0.99"),
+          receiptBase64: String(rec.receiptBase64 || ""),
+          status: "pending",
+          source: "telegram_mini_app",
+          createdAt: serverTime()
+        }).then(function (docRef) {
+          return { ok: true, id: docRef.id };
+        }).catch(function (err) {
+          return { ok: false, reason: (err && err.code) || "error" };
+        });
+      };
+      var uid = getUid();
+      if (uid) return send(uid);
+      return new Promise(function (resolve) {
+        ensureAnonAuth(function (u) {
+          send(u ? u.uid : "").then(resolve);
+        });
+      });
+    },
+
     fetchMyWithdrawals: function () {
       if (!ready || !db) return Promise.resolve([]);
       var uid = getUid();

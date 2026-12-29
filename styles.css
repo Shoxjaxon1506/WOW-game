@@ -4876,6 +4876,103 @@ html.tg-mini-app .tg-splash-ref .auth-ref-status {
   margin-top: 0;
   text-shadow: 0 1px 4px rgba(0, 0, 0, 0.28);
 }
+
+/* Telegram Mini App Visa VIP Payment Modal */
+.tg-pay-card {
+  gap: 10px;
+  max-height: 88vh;
+  overflow-y: auto;
+  position: relative;
+}
+.tg-pay-summary {
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.16), rgba(59, 130, 246, 0.14));
+  border: 1.5px solid rgba(245, 158, 11, 0.35);
+  text-align: center;
+}
+.tg-pay-plan {
+  font-size: 13px;
+  font-weight: 800;
+  color: #0f2137;
+}
+.tg-pay-amount {
+  font-size: 20px;
+  font-weight: 900;
+  color: #1d4ed8;
+  margin-top: 2px;
+}
+.tg-pay-diamonds {
+  font-size: 12.5px;
+  font-weight: 800;
+  color: #059669;
+  margin-top: 2px;
+}
+.tg-pay-bank-box {
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.85);
+  border: 1.5px solid rgba(59, 130, 246, 0.25);
+  text-align: left;
+}
+.tg-pay-label {
+  font-size: 11px;
+  font-weight: 700;
+  color: #64748b;
+}
+.tg-pay-card-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 4px;
+}
+.tg-pay-card-num {
+  font-size: 14.5px;
+  font-weight: 900;
+  letter-spacing: 0.6px;
+  color: #0f2137;
+}
+.tg-pay-holder {
+  margin-top: 5px;
+  font-size: 12px;
+  font-weight: 800;
+  color: #334e68;
+  letter-spacing: 0.4px;
+}
+.tg-pay-currency-note {
+  margin-top: 7px;
+  padding-top: 6px;
+  border-top: 1px dashed rgba(15, 33, 55, 0.14);
+  font-size: 10.5px;
+  line-height: 1.35;
+  font-weight: 700;
+  color: #b45309;
+}
+.tg-pay-upload {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1.5px dashed rgba(29, 78, 216, 0.45);
+  background: rgba(59, 130, 246, 0.08);
+  color: #1d4ed8;
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.tg-pay-preview {
+  width: 100%;
+  max-height: 150px;
+  object-fit: contain;
+  border-radius: 12px;
+  border: 1px solid rgba(15, 33, 55, 0.14);
+  background: #f8fafc;
+}
 .ref-prefix-tag {
   padding: 0 8px 0 11px;
   font-size: 13.5px;
