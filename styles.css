@@ -4848,6 +4848,34 @@ button, input {
   color: #fff !important;
   box-shadow: 0 8px 20px rgba(220, 38, 38, 0.32) !important;
 }
+
+/* ===== Telegram Mini App ONLY overrides (ZERO effect on Android APK!) ===== */
+html.tg-mini-app .top-bar {
+  padding-top: var(--tg-top-pad, 84px);
+}
+html.tg-mini-app .splash-lang-switch {
+  top: var(--tg-top-pad, 84px);
+}
+html.tg-mini-app .splash-screen {
+  padding-top: calc(var(--tg-top-pad, 84px) + 52px);
+}
+html.tg-mini-app .main-content {
+  padding-top: 4px;
+}
+html.tg-mini-app .tg-splash-ref {
+  width: 100%;
+  max-width: 280px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+html.tg-mini-app .tg-splash-ref .auth-ref-status {
+  text-align: center;
+  padding-left: 0;
+  margin-top: 0;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.28);
+}
 .ref-prefix-tag {
   padding: 0 8px 0 11px;
   font-size: 13.5px;

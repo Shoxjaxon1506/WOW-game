@@ -5685,6 +5685,76 @@
           pendingAuthReferralCode = spParam.toUpperCase();
         }
       }
+      // Telegram Mini App: NEVER show Google / Guest login buttons; show optional referral input above Play
+      var tgAuthBox = $("splash-auth-actions");
+      var tgPlayBtn = $("btn-splash-play");
+      var tgLvlPill = $("splash-level-pill");
+      var tgRefWrap = $("tg-splash-ref");
+      var tgRefInp = $("tg-referral-input");
+      var tgRefBadge = $("tg-ref-badge");
+      var tgRefStatus = $("tg-ref-status");
+      var tgRefState = "";
+      var tgRefSeq = 0;
+      var tgRefTimer = null;
+      if (tgAuthBox) tgAuthBox.classList.add("hidden");
+      if (tgLvlPill) tgLvlPill.classList.remove("hidden");
+      if (tgPlayBtn) tgPlayBtn.classList.remove("hidden");
+      if (tgRefWrap) tgRefWrap.classList.toggle("hidden", !!state.referredByCode);
+      var setTgRefUI = function (mode, txt) {
+        tgRefState = mode || "";
+        if (tgRefBadge) {
+          tgRefBadge.className = "ref-check-badge" + (mode ? (" " + mode) : " hidden");
+          tgRefBadge.textContent = mode === "valid" ? "✓" : (mode === "invalid" ? "✕" : (mode === "checking" ? "…" : (mode === "error" ? "!" : "")));
+        }
+        if (tgRefStatus) {
+          tgRefStatus.className = "auth-ref-status" + (mode && txt ? (" " + mode) : " hidden");
+          tgRefStatus.textContent = txt || "";
+        }
+      };
+      if (tgRefInp && !tgRefInp._wowBound) {
+        tgRefInp._wowBound = true;
+        if (pendingAuthReferralCode && /^WOW-\d{6}$/.test(pendingAuthReferralCode)) {
+          tgRefInp.value = pendingAuthReferralCode.slice(4);
+        }
+        tgRefInp.addEventListener("input", function () {
+          var digits = String(tgRefInp.value || "").replace(/\D/g, "").slice(0, 6);
+          if (tgRefInp.value !== digits) tgRefInp.value = digits;
+          if (tgRefTimer) clearTimeout(tgRefTimer);
+          tgRefSeq++;
+          if (digits.length < 6) { setTgRefUI("", ""); return; }
+          var seq = tgRefSeq;
+          setTgRefUI("checking", t("authRefChecking"));
+          tgRefTimer = setTimeout(function () {
+            if (!window.WoWFirebase || typeof window.WoWFirebase.checkReferralExists !== "function") {
+              if (seq === tgRefSeq) setTgRefUI("error", t("authRefError"));
+              return;
+            }
+            window.WoWFirebase.checkReferralExists("WOW-" + digits).then(function (res) {
+              if (seq !== tgRefSeq) return;
+              if (res && res.exists) setTgRefUI("valid", t("authRefValid") + (res.ownerName ? (" • " + res.ownerName) : ""));
+              else if (res && res.reason === "not_found") setTgRefUI("invalid", t("authRefInvalid"));
+              else setTgRefUI("error", t("authRefError"));
+            });
+          }, 250);
+        });
+      }
+      if (tgPlayBtn && !tgPlayBtn._wowTgRefBound) {
+        tgPlayBtn._wowTgRefBound = true;
+        tgPlayBtn.addEventListener("click", function (e) {
+          if (!tgRefInp || state.referredByCode) return;
+          var val = normalizeReferralInput(tgRefInp.value);
+          if (!val) return;
+          if (!/^WOW-\d{6}$/.test(val) || tgRefState === "invalid") {
+            e.stopImmediatePropagation();
+            SoundFX.bad();
+            setTgRefUI("invalid", t("authRefInvalid"));
+            showToast(t("authRefInvalid"));
+            return;
+          }
+          pendingAuthReferralCode = val;
+          if (tgRefWrap) tgRefWrap.classList.add("hidden");
+        }, true);
+      }
     }
 
     // Splash screen Google / Guest login buttons

@@ -3,12 +3,33 @@
   var tg = (window.Telegram && window.Telegram.WebApp) ? window.Telegram.WebApp : null;
   var active = !!(tg && tg.initData && String(tg.initData).length > 0);
 
+  function updateSafeInsets() {
+    if (!active || !tg) return;
+    try {
+      var saTop = (tg.safeAreaInset && Number(tg.safeAreaInset.top)) || 0;
+      var csaTop = (tg.contentSafeAreaInset && Number(tg.contentSafeAreaInset.top)) || 0;
+      var total = Math.max(0, saTop + csaTop);
+      if (tg.isFullscreen && total < 86) total = 86;
+      else if (total < 14) total = 14;
+      document.documentElement.style.setProperty("--tg-top-pad", Math.round(total) + "px");
+      document.documentElement.classList.toggle("tg-fullscreen", !!tg.isFullscreen);
+    } catch (e) {}
+  }
+
   if (active) {
     try {
+      document.documentElement.classList.add("tg-mini-app");
       tg.ready();
       tg.expand();
       if (typeof tg.setHeaderColor === "function") tg.setHeaderColor("#4f8cff");
       if (typeof tg.setBackgroundColor === "function") tg.setBackgroundColor("#dcecff");
+      updateSafeInsets();
+      if (typeof tg.onEvent === "function") {
+        tg.onEvent("viewportChanged", updateSafeInsets);
+        tg.onEvent("safeAreaChanged", updateSafeInsets);
+        tg.onEvent("contentSafeAreaChanged", updateSafeInsets);
+        tg.onEvent("fullscreenChanged", updateSafeInsets);
+      }
     } catch (e) {}
   }
 
@@ -42,6 +63,27 @@
       return String(tg.initDataUnsafe.start_param || "").trim();
     },
 
+    cloudSet: function (key, value) {
+      if (!active || !tg.CloudStorage || typeof tg.CloudStorage.setItem !== "function") return;
+      try {
+        tg.CloudStorage.setItem(String(key), String(value));
+      } catch (e) {}
+    },
+
+    cloudGet: function (key, cb) {
+      if (!active || !tg.CloudStorage || typeof tg.CloudStorage.getItem !== "function") {
+        if (typeof cb === "function") cb(null);
+        return;
+      }
+      try {
+        tg.CloudStorage.getItem(String(key), function (err, val) {
+          if (typeof cb === "function") cb(err ? null : (val || null));
+        });
+      } catch (e) {
+        if (typeof cb === "function") cb(null);
+      }
+    },
+
     haptic: function (kind) {
       if (!active || !tg.HapticFeedback) return;
       try {
@@ -54,12 +96,10 @@
     shareReferral: function (code, botUsername) {
       if (!active || !tg.openTelegramLink) return false;
       var clean = String(code || "").trim();
-      var bot = String(botUsername || "").replace(/^@/, "");
-      var link = bot
-        ? ("https://t.me/" + bot + "?startapp=" + encodeURIComponent(clean))
-        : "";
+      var bot = String(botUsername || "Worlld_of_Words_bot").replace(/^@/, "");
+      var link = "https://t.me/" + bot + "?startapp=" + encodeURIComponent(clean);
       var text = "World of Words! Men bilan o‘ynang va bonus olmos oling! Kod: " + clean;
-      var shareUrl = "https://t.me/share/url?url=" + encodeURIComponent(link || "https://t.me/" + bot) + "&text=" + encodeURIComponent(text);
+      var shareUrl = "https://t.me/share/url?url=" + encodeURIComponent(link) + "&text=" + encodeURIComponent(text);
       try {
         tg.openTelegramLink(shareUrl);
         return true;
