@@ -4864,6 +4864,7 @@ html.tg-mini-app .main-content {
 }
 html.tg-mini-app .tg-splash-ref,
 html.tg-mini-app #invite-redeem-box,
+html.tg-mini-app #settings-account-group,
 html.tg-mini-app #btn-settings-auth,
 html.tg-mini-app #btn-delete-account {
   display: none !important;
