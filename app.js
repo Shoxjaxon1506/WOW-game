@@ -1527,6 +1527,7 @@
         processVerifiedReferral(pendingRefAfter);
       }
       syncTournamentFromCloud();
+      if (typeof maybeAutoClaimMyReferralBonus === "function") maybeAutoClaimMyReferralBonus();
       return true;
     }).catch(function () {
       // Keep sync locked on error so cloud data is never overwritten!
@@ -2312,6 +2313,47 @@
     if (e.target === $("modal-letter-shop")) $("modal-letter-shop").classList.remove("open");
   });
 
+  var _autoRefClaiming = false;
+  function maybeAutoClaimMyReferralBonus() {
+    if (!state.referredByCode || state.myReferralBonusClaimed || _autoRefClaiming) return;
+    var myLp = getLangProg();
+    var myGames = Math.max(myLp.completedLevels || 0, myLp.currentLevelIdx || 0);
+    if (typeof state.referralStartGames !== "number" || state.referralStartGames < 0) {
+      state.referralStartGames = myGames;
+      saveState();
+    }
+    var mySinceRef = Math.max(0, myGames - (Number(state.referralStartGames) || 0));
+    if (mySinceRef < 3) return;
+    if (window.WoWFirebase && typeof window.WoWFirebase.isSyncLocked === "function" && window.WoWFirebase.isSyncLocked()) return;
+    _autoRefClaiming = true;
+    var finishAutoClaim = function (res) {
+      _autoRefClaiming = false;
+      if (state.myReferralBonusClaimed) return;
+      var dAward = (res && res.diamonds) ? Number(res.diamonds) : 200;
+      state.myReferralBonusClaimed = true;
+      addDiamonds(dAward);
+      addCoins(500);
+      saveState();
+      if (window.WoWFirebase && typeof window.WoWFirebase.flushSyncNow === "function") {
+        window.WoWFirebase.flushSyncNow(state);
+      }
+      SoundFX.win();
+      Haptic.win();
+      launchConfetti();
+      showToast("🎉 +" + dAward + " 💎 • +500 💵 • 🎁");
+      var invM = $("modal-invite");
+      if (invM && invM.classList.contains("open")) invM.classList.remove("open");
+      if (typeof openReferralGiftBox === "function") openReferralGiftBox();
+    };
+    if (window.WoWFirebase && typeof window.WoWFirebase.claimPromoReferralBonus === "function") {
+      window.WoWFirebase.claimPromoReferralBonus(state.referredByCode)
+        .then(finishAutoClaim)
+        .catch(function () { finishAutoClaim({ diamonds: 200 }); });
+    } else {
+      finishAutoClaim({ diamonds: 200 });
+    }
+  }
+
   function renderInviteFriendsList(list) {
     var box = $("invite-friends-list");
     if (!box) return;
@@ -2329,6 +2371,9 @@
     }
     var mySinceRef = Math.max(0, myGames - (Number(state.referralStartGames) || 0));
     if (state.referredByCode && mySinceRef >= 3 && !state.myReferralBonusClaimed) {
+      maybeAutoClaimMyReferralBonus();
+    }
+    if (false && state.referredByCode && mySinceRef >= 3 && !state.myReferralBonusClaimed) {
       var selfRow = document.createElement("div");
       selfRow.className = "invite-friend-row";
       var selfNm = document.createElement("span");
@@ -3656,6 +3701,7 @@
     addDiamonds(diamondReward);
     addStars(3);
     if (typeof trackDailyQuest === "function") trackDailyQuest("games", 1);
+    if (typeof maybeAutoClaimMyReferralBonus === "function") maybeAutoClaimMyReferralBonus();
     SoundFX.win();
     Haptic.win();
     launchConfetti();
