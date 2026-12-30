@@ -624,6 +624,7 @@
           snap.forEach(function (doc) {
             var d = doc.data() || {};
             var ds = (today && d.dailyStarsDate === today) ? (Number(d.dailyStars) || 0) : 0;
+            if (ds <= 0) return;
             list.push({
               uid: doc.id,
               name: d.playerName || "O'yinchi",

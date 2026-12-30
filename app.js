@@ -1366,7 +1366,10 @@
         }
         lp.completedLevels = Math.max(lp.completedLevels || 0, lp.currentLevelIdx || 0);
         // ALWAYS keep the account's permanent cloud referralCode (never overwrite with a fresh random one!)
-        if (data.referralCode) state.referralCode = data.referralCode;
+        if (data.referralCode) {
+          state.referralCode = data.referralCode;
+          setText("invite-code-val", state.referralCode);
+        }
         // Mirror cloud referredByCode EXACTLY: if deleted/empty in Firebase, clear locally too!
         state.referredByCode = (typeof data.referredByCode === "string") ? data.referredByCode : "";
         if (!state.referredByCode) {
@@ -5724,12 +5727,27 @@
     if (!box) return;
     box.innerHTML = "";
     var myUid = (window.WoWFirebase && window.WoWFirebase.getUser && window.WoWFirebase.getUser()) ? window.WoWFirebase.getUser().uid : "";
-    var rows = Array.isArray(list) && list.length ? list.slice() : [{
-      uid: myUid || "me",
-      name: state.playerName || "Siz",
-      stars: (state.dailyStarsDate === todayKey()) ? (Number(state.dailyStars) || 0) : 0,
-      completedCount: Array.isArray(state.completedLevels) ? state.completedLevels.length : 0
-    }];
+    var myTodayStars = (state.dailyStarsDate === todayKey()) ? (Number(state.dailyStars) || 0) : 0;
+    var rows = Array.isArray(list) ? list.filter(function (r) { return (Number(r.stars) || 0) > 0; }) : [];
+    if (!rows.length && myTodayStars > 0) {
+      rows = [{
+        uid: myUid || "me",
+        name: state.playerName || "Siz",
+        stars: myTodayStars,
+        completedCount: Array.isArray(state.completedLevels) ? state.completedLevels.length : 0
+      }];
+    }
+    if (!rows.length) {
+      var emptyLb = document.createElement("div");
+      emptyLb.className = "lb-empty";
+      emptyLb.textContent = state.lang === "en"
+        ? "No players have earned stars today yet. Play to take 1st place!"
+        : (state.lang === "ru"
+          ? "Сегодня пока никто не набрал звёзд. Сыграйте, чтобы занять 1-е место!"
+          : "Bugun hali hech kim yulduz yig‘magan. 1-o‘rinni olish uchun o‘ynang!");
+      box.appendChild(emptyLb);
+      return;
+    }
     var medals = ["🥇", "🥈", "🥉"];
     rows.forEach(function (r, idx) {
       var el = document.createElement("div");
