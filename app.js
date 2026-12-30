@@ -971,6 +971,8 @@
     renderDailyRewards();
     updateWheelButtons();
     renderProfile();
+    if (typeof scheduleGiftNotification === "function") scheduleGiftNotification();
+    if (typeof scheduleTournamentNotifications === "function") scheduleTournamentNotifications();
     if (showNotice) {
       SoundFX.tap(4);
       showToast(t("toastLangChanged"));
@@ -1252,6 +1254,49 @@
     });
   });
 
+  function scheduleGiftNotification() {
+    if (!window.AndroidNotify || typeof window.AndroidNotify.schedule !== "function") return;
+    try {
+      if (typeof window.AndroidNotify.cancel === "function") window.AndroidNotify.cancel(1001);
+      var nextAt = Number(state.floatingGiftNextAt) || 0;
+      var delay = nextAt - Date.now();
+      if (delay < 5000) return;
+      var lang = state.lang || "uz";
+      var body = lang === "en"
+        ? "🎁 Your 6-hour gift box is ready! Open the game to claim your diamonds & coins."
+        : (lang === "ru"
+          ? "🎁 Ваш 6-часовой подарочный сундук готов! Зайдите в игру и заберите алмазы и монеты."
+          : "🎁 6 soatlik sovg‘a qutingiz tayyor! Kirib olmos va tangalaringizni oling.");
+      window.AndroidNotify.schedule(1001, delay, "World of Words", body);
+    } catch (e) {}
+  }
+
+  function scheduleTournamentNotifications() {
+    if (!window.AndroidNotify || typeof window.AndroidNotify.schedule !== "function") return;
+    try {
+      for (var i = 0; i < 6; i++) {
+        if (typeof window.AndroidNotify.cancel === "function") window.AndroidNotify.cancel(2001 + i);
+      }
+      var cycle = (typeof getGlobalWeeklyCycle === "function") ? getGlobalWeeklyCycle() : null;
+      if (!cycle || !cycle.endsAt) return;
+      var now = Date.now();
+      var lang = state.lang || "uz";
+      var hoursMarks = [24, 20, 16, 12, 8, 4];
+      hoursMarks.forEach(function (h, idx) {
+        var triggerAt = cycle.endsAt - (h * 3600 * 1000);
+        var delay = triggerAt - now;
+        if (delay > 5000) {
+          var body = lang === "en"
+            ? "🏆 Tournament ends in " + h + " hours! Check the prize pool and join before time runs out."
+            : (lang === "ru"
+              ? "🏆 До конца турнира осталось " + h + " ч.! Проверьте призовой фонд и успейте поучаствовать."
+              : "🏆 Turnir tugashiga " + h + " soat qoldi! Sovrin jamg‘armasini ko‘rib, ulgurib qoling.");
+          window.AndroidNotify.schedule(2001 + idx, delay, "World of Words", body);
+        }
+      });
+    } catch (e) {}
+  }
+
   function syncTournamentFromCloud() {
     if (!window.WoWFirebase) return;
     ensureTournamentCycle();
@@ -1267,6 +1312,7 @@
       saveState();
       if (typeof updateTournamentUI === "function") updateTournamentUI();
     };
+    scheduleTournamentNotifications();
     if (typeof window.WoWFirebase.fetchTournamentState === "function") {
       window.WoWFirebase.fetchTournamentState(tn).then(applyInfo);
     }
@@ -4118,9 +4164,7 @@
         }
         var giftCdMs = getFloatingGiftCooldownMs();
         state.floatingGiftNextAt = Date.now() + giftCdMs;
-        if (window.AndroidNotify && typeof window.AndroidNotify.schedule === "function") {
-          window.AndroidNotify.schedule(1001, giftCdMs, "World of Words", "🎁 Sovg‘a qutingiz tayyor! Kirib ochib oling.");
-        }
+        scheduleGiftNotification();
       } else {
         var coinBonus = 60 + Math.floor(Math.random() * 3) * 20;
         var boosterPrizes = [
@@ -6065,6 +6109,15 @@
         var runTgAuth = function (attempt) {
           window.WoWTelegram.authFirebase(function (ok, authedUid, reason) {
             if (ok && authedUid) {
+              if (!state.account || state.account.uid !== authedUid) {
+                if (!state.account) state.account = { type: "telegram", name: state.playerName || "Player", email: "", uid: authedUid };
+                else state.account.uid = authedUid;
+                saveState();
+                updateAccountUI();
+              }
+              if (window.WoWFirebase && typeof window.WoWFirebase.setUid === "function") {
+                window.WoWFirebase.setUid(authedUid);
+              }
               if (typeof restoreCloudProfile === "function") restoreCloudProfile(authedUid, { silentError: true });
               if (typeof syncTournamentFromCloud === "function") syncTournamentFromCloud();
               var lbM = $("modal-leaderboard");
