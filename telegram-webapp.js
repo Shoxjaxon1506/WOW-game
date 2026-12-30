@@ -88,8 +88,11 @@
     authFirebase: function (onDone) {
       var authUrl = String(window.WOW_TG_AUTH_URL || "").trim().replace(/\/+$/, "");
       var initData = (active && tg && tg.initData) ? String(tg.initData) : "";
-      if (!active || !authUrl || !initData || !window.WoWFirebase || typeof window.WoWFirebase.signInWithCustomToken !== "function") {
-        if (typeof onDone === "function") onDone(false);
+      if (!active) { if (typeof onDone === "function") onDone(false, "", "not_mini_app"); return; }
+      if (!authUrl) { if (typeof onDone === "function") onDone(false, "", "no_auth_url"); return; }
+      if (!initData) { if (typeof onDone === "function") onDone(false, "", "no_init_data"); return; }
+      if (!window.WoWFirebase || typeof window.WoWFirebase.signInWithCustomToken !== "function") {
+        if (typeof onDone === "function") onDone(false, "", "no_firebase");
         return;
       }
       fetch(authUrl + "/api/tg-auth", {
@@ -97,18 +100,28 @@
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ initData: initData })
       })
-        .then(function (r) { return r.json(); })
-        .then(function (data) {
-          if (!data || !data.ok || !data.token) {
-            if (typeof onDone === "function") onDone(false);
+        .then(function (r) {
+          return r.json().catch(function () { return {}; }).then(function (data) {
+            return { status: r.status, data: data };
+          });
+        })
+        .then(function (resp) {
+          var data = resp.data || {};
+          if (!data.ok || !data.token) {
+            var rsn = "http_" + resp.status + "_" + (data.error || "fail");
+            if (typeof onDone === "function") onDone(false, "", rsn);
             return;
           }
           window.WoWFirebase.signInWithCustomToken(data.token).then(function (res) {
-            if (typeof onDone === "function") onDone(!!(res && res.ok), res && res.uid);
+            if (res && res.ok) {
+              if (typeof onDone === "function") onDone(true, res.uid, "");
+            } else {
+              if (typeof onDone === "function") onDone(false, "", "fb_" + ((res && res.error) || "fail"));
+            }
           });
         })
-        .catch(function () {
-          if (typeof onDone === "function") onDone(false);
+        .catch(function (err) {
+          if (typeof onDone === "function") onDone(false, "", "net_" + ((err && err.message) || "err"));
         });
     },
 

@@ -6060,6 +6060,26 @@
           pendingAuthReferralCode = spParam.toUpperCase();
         }
       }
+      // Authenticate Telegram user with Firebase via Render backend (/api/tg-auth) when configured
+      if (typeof window.WoWTelegram.authFirebase === "function") {
+        var runTgAuth = function (attempt) {
+          window.WoWTelegram.authFirebase(function (ok, authedUid, reason) {
+            if (ok && authedUid) {
+              if (typeof restoreCloudProfile === "function") restoreCloudProfile(authedUid, { silentError: true });
+              if (typeof syncTournamentFromCloud === "function") syncTournamentFromCloud();
+              var lbM = $("modal-leaderboard");
+              if (lbM && lbM.classList.contains("open") && window.WoWFirebase && typeof window.WoWFirebase.fetchLeaderboard === "function") {
+                window.WoWFirebase.fetchLeaderboard(10, todayKey()).then(function (list) { renderLeaderboardList(list); });
+              }
+            } else if (attempt < 1) {
+              setTimeout(function () { runTgAuth(attempt + 1); }, 2500);
+            } else if (reason && typeof showToast === "function") {
+              showToast("TG-AUTH: " + reason);
+            }
+          });
+        };
+        runTgAuth(0);
+      }
       // Telegram Mini App: NEVER show Google / Guest login buttons; show optional referral input above Play
       var tgAuthBox = $("splash-auth-actions");
       var tgPlayBtn = $("btn-splash-play");
