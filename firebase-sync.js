@@ -151,6 +151,19 @@
       if (uid) nativeUid = String(uid);
     },
 
+    signInWithCustomToken: function (token) {
+      if (!ready || !auth || !token) return Promise.resolve({ ok: false });
+      return auth.signInWithCustomToken(String(token))
+        .then(function (cred) {
+          var u = cred && cred.user;
+          if (u && u.uid) nativeUid = u.uid;
+          return { ok: !!(u && u.uid), uid: u ? u.uid : "" };
+        })
+        .catch(function (err) {
+          return { ok: false, error: (err && err.code) || "error" };
+        });
+    },
+
     getUser: function () {
       if (auth && auth.currentUser) return auth.currentUser;
       if (nativeUid) return { uid: nativeUid };
